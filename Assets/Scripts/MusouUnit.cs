@@ -589,28 +589,43 @@ public class MusouUnit : sleepEnemy
         currentTarget = bestTarget;
     }
 
- 
+
     // --- DAMAGE & STAGGER ---
     public void TriggerHit(Vector2 attackerPos)
     {
+        if (animator == null)
+        {
+            animator = GetComponent<Animator>() ?? GetComponentInChildren<Animator>();
+        }
 
         if (activeAction != null) StopCoroutine(activeAction); // Stops BrainTick/Combos/Strafe
         if (recoveryCoroutine != null) StopCoroutine(recoveryCoroutine); // Resets stagger timer if hit again
 
         Vector2 knockbackDir = ((Vector2)transform.position - attackerPos).normalized;
 
-        // 1. Physical Knockback (Physics happens NOW)
-        rb.linearVelocity = knockbackDir * hitForce;
+        // 1. Physical Knockback 
+        if (rb != null)
+        {
+            rb.linearVelocity = knockbackDir * hitForce;
+        }
 
-        // 2. Visual Snap (Animation happens NOW)
-        // "Hit" should be the exact name of your State in the Animator
-        animator.Play("Hit", 0, 0f);
+        // 2. 🟢 FIXED SNAP TARGET LINK:
+        // Swapped from "Hit" to "Hit Tree" to perfectly match your grey animator node box card!
+        if (animator != null)
+        {
+            animator.Play("Hit Tree", 0, 0f);
+
+            animator.SetBool("isHit", true);
+            animator.SetBool("isMoving", false);
+        }
+        else
+        {
+            Debug.LogWarning($"[SWAP SHIELD]: '{gameObject.name}' is missing its Animator reference slot!");
+        }
 
         // 3. State Management
         isBusy = false;
         currentState = EnemyState.Stagger;
-        animator.SetBool("isHit", true);
-        animator.SetBool("isMoving", false);
 
         recoveryCoroutine = StartCoroutine(RecoveryRoutine(0.15f));
     }

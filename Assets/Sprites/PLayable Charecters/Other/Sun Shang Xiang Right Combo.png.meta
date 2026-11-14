@@ -507,6 +507,28 @@ TextureImporter:
       indices: 
       edges: []
       weights: []
+    - serializedVersion: 2
+      name: Sun Shang Xiang Right Combo_18
+      rect:
+        serializedVersion: 2
+        x: 40
+        y: 0
+        width: 40
+        height: 40
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2facd59a73971294b8abf268990b3e7c
+      internalID: 1744391859
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
     outline: []
     customData: 
     physicsShape: []
@@ -533,6 +555,7 @@ TextureImporter:
       Sun Shang Xiang Right Combo_15: 1204484097
       Sun Shang Xiang Right Combo_16: -749560422
       Sun Shang Xiang Right Combo_17: -805679951
+      Sun Shang Xiang Right Combo_18: 1744391859
       Sun Shang Xiang Right Combo_2: 531724797086835368
       Sun Shang Xiang Right Combo_3: -46209346102729818
       Sun Shang Xiang Right Combo_4: 8166889599079976525

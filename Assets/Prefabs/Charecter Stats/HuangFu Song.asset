@@ -17,7 +17,7 @@ MonoBehaviour:
   animatorController: {fileID: 9100000, guid: 4295bad01f8c9f54b8f7feea3f4b4111, type: 2}
   gridIcon: {fileID: 4826397654746514499, guid: 7f7d7276e52e65f4690fdced0bacae71, type: 3}
   massivePreview: {fileID: 1680200083, guid: 7f7d7276e52e65f4690fdced0bacae71, type: 3}
-  baseAttackPower: 131
+  baseAttackPower: 250
   baseDefensePower: 158
   baseMaxHealth: 100
   baseMaxMusou: 100
@@ -27,3 +27,19 @@ MonoBehaviour:
   permanentAttackBonus: 0
   permanentDefenseBonus: 0
   permanentMusouBonus: 0
+  isMusouRangedUnit: 0
+  musouProjectileAssetPrefab: {fileID: 0}
+  musouProjectileCount: 3
+  musouSpreadArcAngle: 30
+  musouSpawnSeparation: 0.25
+  projectileMovementSpeedScalar: 12
+  charge1IsProjectile: 0
+  charge2IsProjectile: 0
+  charge3IsProjectile: 0
+  charge4IsProjectile: 0
+  charge5IsProjectile: 0
+  chargeProjectileAssetPrefab: {fileID: 0}
+  chargeProjectileCount: 3
+  chargeSpreadArcAngle: 25
+  chargeSpawnSeparation: 0.25
+  chargeProjectileSpeed: 12

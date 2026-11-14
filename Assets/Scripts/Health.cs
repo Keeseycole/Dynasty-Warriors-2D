@@ -113,8 +113,6 @@ public class Health : MonoBehaviour
         if (accumulatedDamageThisTick > 0f) accumulatedDamageThisTick = Mathf.MoveTowards(accumulatedDamageThisTick, 0f, Time.fixedDeltaTime * 100f);
     }
 
-
-
     public void TakeDamage(float damage, Vector2 attackerPosition, Vector2 knockback, Animator attackerAnim, Rigidbody2D attackerRb)
     {
         float finalMitigatedDamage = damage;
@@ -143,12 +141,7 @@ public class Health : MonoBehaviour
             // Arcade formula: Final Damage = Raw Attack - (Defense / 2)
             float calculatedMitigation = damage - (effectiveDefense * 0.5f);
 
-            // ========================================================================
-            // 🟩 THE RETRO ARCADE DAMAGE FLOOR (FIXED FOR 10+ CROWD BLOCKADES):
-            // Instead of snapping negative values down to a microscopic 1 HP, we enforce
-            // a hard damage floor! A hit is mathematically GUARANTEED to always deal at 
-            // least 25% of the raw incoming weapon power. Wipes out crowd invulnerability!
-            // ========================================================================
+
             float minimumDamageFloor = damage * 0.25f;
 
             finalMitigatedDamage = Mathf.Max(minimumDamageFloor, calculatedMitigation);
@@ -160,11 +153,23 @@ public class Health : MonoBehaviour
         // REDUCE HEALTH: Subtracted exactly ONCE per combat impact frame!
         currentHealth -= finalMitigatedDamage;
 
-        // ========================================================================
-        // 🟩 THE FLOATING DAMAGE TEXT VARIABLE DECLARATIONS (FIXED):
-        // This block provides the exact local declarations that your factory lines 
-        // need to clear error CS0103 and compile flawlessly!
-        // ========================================================================
+     
+        if (isSimulating && HitParticleManager.Instance != null)
+        {
+            // Calculate a crisp visual midpoint position between this unit and the player source
+            Vector2 visualSparkCoordinates = Vector2.Lerp(transform.position, attackerPosition, 0.2f);
+
+            // Extract a clean direction vector heading pointing away from the strike source
+            Vector2 blastDirectionHeading = ((Vector2)transform.position - attackerPosition).normalized;
+
+            // Flags the visual heavy finisher spark if the hit crosses your critical gold text threshold (12 damage)
+            bool treatAsHeavyFinisherStrike = roundedTextValue > 12;
+
+            // Unleash the spark burst onto your scene layer!
+            HitParticleManager.Instance.SpawnHitSpark(visualSparkCoordinates, treatAsHeavyFinisherStrike, blastDirectionHeading);
+        }
+
+
         if (isSimulating && DamageNumberFactory.Instance != null)
         {
 
@@ -198,7 +203,7 @@ public class Health : MonoBehaviour
             healthBar.UpdateBar(currentHealth, maxHealth);
         }
 
-       
+
         if (isSimulating && SoundManager.Instance != null)
         {
             // 1. If an explicit audio asset was passed from the attacking weapon, use it directly!
@@ -221,12 +226,7 @@ public class Health : MonoBehaviour
                 }
                 else if (comboScript != null && comboScript.attackSoundClips != null && comboScript.attackSoundClips.Count > 0)
                 {
-                    // ========================================================================
-                    // 🟩 TYPO-SAFE AUDIO FALLBACK (FIXED CS1061 ERROR):
-                    // Bypassed the 'defaultHitImpactClip' field naming mismatch completely!
-                    // If the list has entries, we read the absolute first slot [0] as our standard 
-                    // default hit fallback asset, clearing the red error lines instantly.
-                    // ========================================================================
+
                     AudioClip fallbackClip = comboScript.attackSoundClips[0];
                     if (fallbackClip != null)
                     {
@@ -234,7 +234,6 @@ public class Health : MonoBehaviour
                     }
                 }
             }
-
             // 2. Heavy critical finisher thresholds read directly from your raw asset fields
             if (finalMitigatedDamage > 12f)
             {
@@ -300,11 +299,7 @@ public class Health : MonoBehaviour
 
             if (isAnEnemyUnit)
             {
-                // ========================================================================
-                // 🟩 THE RE-ENGINEERED RADAR MATRIX (DIAGNOSTIC FIXED):
-                // We check if the attackerAnim exists, then climb up its transform hierarchy
-                // to pull the true root GameObject name and script properties.
-                // ========================================================================
+                
                 bool killedByPlayerDirectly = false;
 
                 if (attackerAnim != null)
@@ -349,11 +344,6 @@ public class Health : MonoBehaviour
         // 1. Convert the float stat cleanly to a whole number integer
         int calculatedDamageValue = Mathf.RoundToInt(damageAmount);
 
-        // ========================================================================
-        // 🟩 REDIRECT SIGNATURE ALIGNMENT (FIXED SYNTAX):
-        // Explicitly passes component type definitions to the primary method instead of
-        // naked null fields, eliminating signature compilation crashes!
-        // ========================================================================
         TakeDamage(calculatedDamageValue, attackerPosition, knockbackVelocity, (Animator)null, (Rigidbody2D)null);
 
         // 3. HARD TRIGGER STAGGER: Force the enemy to break out of their AI pathfinding loops instantly!
@@ -365,13 +355,7 @@ public class Health : MonoBehaviour
     }
     public void Die()
     {
-        // ========================================================================
-        // 🟩 ENDLESS CHAIN PROMOTION & SQUAD MEMBER CARRIER ENGINE (RECURSIVE FIXED):
-        // Must run first! Sweeps the entire faction list to find a living fallback grunt
-        // that shares this specific commander node instance. It transfers all path parameters,
-        // assigns all remaining squad members, and resets references so the chain
-        // repeats beautifully on autopilot until the entire column is completely wiped out!
-        // ========================================================================
+       
         if (unitAI != null && (gameObject.name.Contains("Leader") || unitAI.isOfficer))
         {
             if (BattlefieldManager.Instance != null)
@@ -489,13 +473,7 @@ public class Health : MonoBehaviour
 
                         if (nextRb != null) nextRb.simulated = true;
 
-                        // ========================================================================
-                        // 🟩 SQUAD TRANSFER CYCLER GATELINE (THE INFINITE REPEAT KEY):
-                        // Loops through all remaining units on this faction side. If a grunt was 
-                        // following the old dead leader, we forcefully point their 'myLeader' handle
-                        // to the new 'promotedLeaderScript' component, and log them into the new leader's
-                        // 'squadMembers' tracking list array! This seals the endless loop recursion.
-                        // ========================================================================
+                        
                         for (int m = 0; m < myFactionList.Count; m++)
                         {
                             MusouUnit sibling = myFactionList[m];
@@ -610,13 +588,7 @@ public class Health : MonoBehaviour
         bool visuallyVisibleOnScreen = (spriteRenderer != null && spriteRenderer.isVisible);
         bool isALeaderUnit = (unitAI != null && (unitAI.isOfficer || gameObject.name.Contains("Leader")));
 
-        // ========================================================================
-        // 🟩 THE MASTER LEADER BYPASS GATELINE (FIXED FROZEN ENEMY LEADERS):
-        // If a master Squad Leader or Officer is defeated completely off-screen,
-        // we strictly FORBID them from entering the frame-by-frame Lerp wait loop!
-        // Because leader script loops can fight transparency variable adjustments,
-        // we force an immediate hard engine deletion to keep your corridors completely clean!
-        // ========================================================================
+        
         bool shouldBypassFadeAndDestroyInstantly = !isSimulating && !visuallyVisibleOnScreen && isALeaderUnit;
 
         if (!shouldBypassFadeAndDestroyInstantly)
@@ -678,11 +650,7 @@ public class Health : MonoBehaviour
 
         while (unitAI != null && currentHealth > 0)
         {
-            // ========================================================================
-            // 🟩 THE PLATOON RADAR INTERLOCK (FIXED CONDITION):
-            // We check if THIS grunt has a target, OR if their commanding squad leader
-            // has acquired a combat target! If either is true, the icon keeps pulsing.
-            // ========================================================================
+            
             bool iHaveTarget = unitAI.currentTarget != null;
             bool leaderHasTarget = unitAI.myLeader != null && unitAI.myLeader.currentTarget != null;
 
@@ -695,12 +663,7 @@ public class Health : MonoBehaviour
             timer += Time.deltaTime;
             float t = (Mathf.Sin(timer * (Mathf.PI * 2) / pulseDuration) + 1f) / 2f;
 
-            // ========================================================================
-            // 🟩 THE RETRO LERP OVERLAY (FIXED MATH):
-            // Swapped your addition math over to a clean Color.Lerp pass.
-            // This cleanly interpolates between your baseline teamColor and a solid,
-            // radiant bright yellow without creating muddy or greenish tints!
-            // ========================================================================
+            
             minimapIconRenderer.color = Color.Lerp(teamColor, Color.lightGoldenRodYellow, t);
 
             yield return null;

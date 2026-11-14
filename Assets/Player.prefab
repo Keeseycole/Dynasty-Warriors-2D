@@ -166,8 +166,8 @@ MonoBehaviour:
   finisherStepForce: 4
   attackRange: 1.03
   finisherRangeMultiplier: 0.94
-  basicHitLagDuration: 0.08
-  finisherHitLagDuration: 0.15
+  basicHitLagDuration: 1
+  finisherHitLagDuration: 1
   baseAttackRadius: 1.5
   minimumTimeBetweenStrikes: 0.28
   comboBufferWindow: 0.45
@@ -195,6 +195,24 @@ MonoBehaviour:
   - {fileID: 8300000, guid: d9408032a697d624fbb2507e0c1af18d, type: 3}
   - {fileID: 8300000, guid: b3e322bd141d3aa43ab352b82a94acd3, type: 3}
   - {fileID: 8300000, guid: 4f672e29573900a4f8d32b0f52d48824, type: 3}
+  defaultHitImpactClip: {fileID: 8300000, guid: 6e0c2b8d5b90d9045a38c476132a8c31, type: 3}
+  lightLungeSpeed: 4
+  heavyLungeSpeed: 10
+  lungeActiveDuration: 0.12
+  charge1IsAOE: 0
+  charge2IsAOE: 0
+  charge3IsAOE: 0
+  charge4IsAOE: 1
+  charge5IsAOE: 0
+  lightAttackDamage: 10
+  lightAttackKnockback: 0.5
+  heavyFinisherDamageMultiplier: 2.5
+  heavyFinisherKnockback: 2.5
+  charge1AOERadius: 2.5
+  charge2AOERadius: 3
+  charge3AOERadius: 2.5
+  charge4AOERadius: 5
+  charge5AOERadius: 5.5
 --- !u!114 &1748390047372491012
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -227,6 +245,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fde44519895e4714195707504359c64f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CharecterAnimations
+  anim: {fileID: 0}
+  comboScript: {fileID: 0}
 --- !u!50 &4530718594491808079
 Rigidbody2D:
   serializedVersion: 5
@@ -463,7 +483,7 @@ Camera:
   m_Depth: -1
   m_CullingMask:
     serializedVersion: 2
-    m_Bits: 27105
+    m_Bits: 32225
   m_RenderingPath: -1
   m_TargetTexture: {fileID: 0}
   m_TargetDisplay: 0
@@ -607,7 +627,7 @@ SpriteRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 109
+  m_SortingOrder: 110
   m_MaskInteraction: 0
   m_Sprite: {fileID: 932751857, guid: dcb38577cdc0a7e4b92c2b7ea6111039, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}

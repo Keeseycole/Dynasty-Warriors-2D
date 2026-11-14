@@ -124,6 +124,10 @@ public class CharecterAnimations : MonoBehaviour
     public void Attack4() { SetAttackState(TagManager.Attack_4_Trigger); }
     public void Attack5() { SetAttackState(TagManager.Attack_5_Trigger); }
 
+    public void Musou() { SetAttackState(TagManager.Musou_Trigger); }
+
+    public void Musou2() { SetAttackState(TagManager.Musou2_Trigger); }
+
     public void Charge1() { SetAttackState("charge1"); }
     public void Charge2() { SetAttackState("charge2"); }
     public void Charge3() { SetAttackState("charge3"); }

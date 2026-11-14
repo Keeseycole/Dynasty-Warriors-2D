@@ -1191,6 +1191,10 @@ PrefabInstance:
       propertyPath: m_IsActive
       value: 1
       objectReference: {fileID: 0}
+    - target: {fileID: 410008725049312038, guid: 7691ec1fa5267024795a3d29c7a43c7f, type: 3}
+      propertyPath: m_Text
+      value: 'Sun Shang Xiang '
+      objectReference: {fileID: 0}
     - target: {fileID: 1112333504981240832, guid: 7691ec1fa5267024795a3d29c7a43c7f, type: 3}
       propertyPath: m_IsActive
       value: 1
@@ -2695,6 +2699,10 @@ PrefabInstance:
       propertyPath: m_Text
       value: 0 K.O.
       objectReference: {fileID: 0}
+    - target: {fileID: 5867111320894842745, guid: 7691ec1fa5267024795a3d29c7a43c7f, type: 3}
+      propertyPath: m_Sprite
+      value: 
+      objectReference: {fileID: 3844586582690892884, guid: 0e0a4baa26eda944597cdc79f3c92cf9, type: 3}
     - target: {fileID: 6236782479921236050, guid: 7691ec1fa5267024795a3d29c7a43c7f, type: 3}
       propertyPath: m_IsActive
       value: 1
@@ -204823,6 +204831,22 @@ PrefabInstance:
       propertyPath: m_Name
       value: Player
       objectReference: {fileID: 0}
+    - target: {fileID: 528944272819202469, guid: 32e875f6e8beebe4c8738ff74c03a0b6, type: 3}
+      propertyPath: musouIsProjectile
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 528944272819202469, guid: 32e875f6e8beebe4c8738ff74c03a0b6, type: 3}
+      propertyPath: musouProjectileCount
+      value: 10
+      objectReference: {fileID: 0}
+    - target: {fileID: 528944272819202469, guid: 32e875f6e8beebe4c8738ff74c03a0b6, type: 3}
+      propertyPath: musouProjectilePrefab
+      value: 
+      objectReference: {fileID: 4886058429657588587, guid: 56d8ff6c667e24b4da35f0a89ba519d5, type: 3}
+    - target: {fileID: 528944272819202469, guid: 32e875f6e8beebe4c8738ff74c03a0b6, type: 3}
+      propertyPath: debugForceTestingProjectile
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 2226807015158001929, guid: 32e875f6e8beebe4c8738ff74c03a0b6, type: 3}
       propertyPath: m_LocalPosition.x
       value: -56.6
@@ -204865,8 +204889,12 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7530945187729893637, guid: 32e875f6e8beebe4c8738ff74c03a0b6, type: 3}
       propertyPath: m_CullingMask.m_Bits
-      value: 27105
+      value: 59873
       objectReference: {fileID: 0}
+    - target: {fileID: 9176585271907380788, guid: 32e875f6e8beebe4c8738ff74c03a0b6, type: 3}
+      propertyPath: m_Controller
+      value: 
+      objectReference: {fileID: 9100000, guid: 5da9f238542f6964c86f3dbaf4f36e59, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -236540,24 +236568,6 @@ MonoBehaviour:
   playerPlowRange: 8
   plowRadius: 1.5
   plowPushForce: 12
---- !u!1 &1299380080 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 3293236984565922315, guid: 8f13c34b92e25664190d3b6c1ba846ec, type: 3}
-  m_PrefabInstance: {fileID: 1694301012}
-  m_PrefabAsset: {fileID: 0}
---- !u!114 &1299380088
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1299380080}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 68ed1163a1cc55a4383b1ac56c762d41, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::KOCounter
-  koText: {fileID: 1188189641}
 --- !u!1 &1302494677
 GameObject:
   m_ObjectHideFlags: 0
@@ -266947,14 +266957,6 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
-    - target: {fileID: 3293236984565922315, guid: 8f13c34b92e25664190d3b6c1ba846ec, type: 3}
-      propertyPath: m_IsActive
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 3966738703307022809, guid: 8f13c34b92e25664190d3b6c1ba846ec, type: 3}
-      propertyPath: targetObjectsToDestroy.Array.size
-      value: 0
-      objectReference: {fileID: 0}
     - target: {fileID: 4580594615388818827, guid: 8f13c34b92e25664190d3b6c1ba846ec, type: 3}
       propertyPath: m_LocalPosition.x
       value: -44.85006
@@ -267020,13 +267022,13 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 1535807170}
     - target: {fileID: 6430566456228558982, guid: 8f13c34b92e25664190d3b6c1ba846ec, type: 3}
+      propertyPath: musicMasterVolume
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6430566456228558982, guid: 8f13c34b92e25664190d3b6c1ba846ec, type: 3}
       propertyPath: soundLibrary.Array.data[0].clip
       value: 
       objectReference: {fileID: 8300000, guid: 6e0c2b8d5b90d9045a38c476132a8c31, type: 3}
-    - target: {fileID: 6575492326485452994, guid: 8f13c34b92e25664190d3b6c1ba846ec, type: 3}
-      propertyPath: simulationTickRate
-      value: 1.5
-      objectReference: {fileID: 0}
     - target: {fileID: 6575492326485452994, guid: 8f13c34b92e25664190d3b6c1ba846ec, type: 3}
       propertyPath: offScreenDistanceThreshold
       value: 0
@@ -267039,6 +267041,10 @@ PrefabInstance:
       propertyPath: victoryScreenPanel
       value: 
       objectReference: {fileID: 25492707}
+    - target: {fileID: 7923520871533110863, guid: 8f13c34b92e25664190d3b6c1ba846ec, type: 3}
+      propertyPath: koText
+      value: 
+      objectReference: {fileID: 1188189641}
     - target: {fileID: 7925333567483744723, guid: 8f13c34b92e25664190d3b6c1ba846ec, type: 3}
       propertyPath: comboText
       value: 
@@ -267047,15 +267053,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: Managers
       objectReference: {fileID: 0}
-    m_RemovedComponents:
-    - {fileID: 6092909978724034034, guid: 8f13c34b92e25664190d3b6c1ba846ec, type: 3}
-    - {fileID: 3935613108898968592, guid: 8f13c34b92e25664190d3b6c1ba846ec, type: 3}
+    m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents:
-    - targetCorrespondingSourceObject: {fileID: 3293236984565922315, guid: 8f13c34b92e25664190d3b6c1ba846ec, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 1299380088}
+    m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 8f13c34b92e25664190d3b6c1ba846ec, type: 3}
 --- !u!1 &1694576241
 GameObject:

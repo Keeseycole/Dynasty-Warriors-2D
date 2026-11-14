@@ -20,4 +20,8 @@ public class TagManager : MonoBehaviour
     public const string Idle_Trigger = "idle";
 
     public const string Hit_Trigger = "hit";
+
+    public const string Musou_Trigger = "musou";
+
+    public const string Musou2_Trigger = "musou2";
 }

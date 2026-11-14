@@ -34,11 +34,10 @@ public class PlayerHealth : MonoBehaviour
     private Text hudNameText;
     private UnityEngine.UI.Image hudCharacterIconImage;
 
-    void Awake()
-    {
-        // 🛑 SAFETY EDIT: Remove "currentHealth = maxHealth" from here so it doesn't 
-        // overwrite the custom stats injected by your LevelSpawner!
-    }
+    [Header("🛡️ Player Combat Stats")]
+    public float defensePower = 100f;
+
+
 
     void Start()
     {
@@ -92,49 +91,67 @@ public class PlayerHealth : MonoBehaviour
 
     private void SyncHUDProfileData()
     {
-        // Query the Selection Manager directly to find out who the player picked!
         CharacterData chosenChar = CharacterSelectManager.Instance?.GetSelectedCharacter();
 
         if (chosenChar != null)
         {
-            // 1. Inject the literal warrior name string directly into your text asset box
+            // Sync Max Health and Defense Power from CharacterData
+            maxHealth = Mathf.RoundToInt(chosenChar.maxHealth);
+            currentHealth = maxHealth;
+            defensePower = chosenChar.defensePower;
+
             if (hudNameText != null)
             {
                 hudNameText.text = chosenChar.characterName;
-                Debug.Log($"<color=#00FFFF>[HUD INITIALIZED]:</color> Text box card successfully overwritten with officer name: <b>{chosenChar.characterName}</b>");
             }
 
-            // 2. Extract your 'Grid Icon' sprite straight from your ScriptableObject layout!
             if (hudCharacterIconImage != null)
             {
-                // 🟢 MATCHED: Targets the exact spelling of your inspector asset parameter
                 hudCharacterIconImage.sprite = chosenChar.gridIcon;
-                Debug.Log("<color=#00FF00>[HUD PORTRAIT SECURED]:</color> Target image placeholder replaced with officer sprite sheet card.");
             }
         }
         else
         {
+            currentHealth = maxHealth;
             Debug.LogWarning("<color=red>[HUD SYSTEM FAILURE]:</color> Could not find any active character select data file to pull stats from!");
         }
     }
 
+
     public void TakeDamage(float amount, Vector2 attackerPos, Vector2 knockbackForce)
     {
-     if (isInvincible || currentHealth <= 0) return;
+        // 1. MUSOU HYPER-ARMOR GATEWAY (NO DAMAGE, NO STAGGER):
+        PlayerCombo combo = GetComponent<PlayerCombo>() ?? GetComponentInChildren<PlayerCombo>();
+        if (combo != null && (combo.isExecutingMusouSpecial || (combo.currentComboState == ComboState.None && combo.isAttacking)))
+        {
+            return;
+        }
 
-        currentHealth -= (int)amount;
+        // 2. TIMING FRAME AND STATUS FILTERS:
+        if (isInvincible || currentHealth <= 0) return;
+
+        // 3. DEFENSE MITIGATION FORMULA (Matches Enemy Health Formula):
+        // At 100 Defense, player mitigates (100 * 0.05f) = 5 damage per hit, with a 25% minimum floor!
+        float effectiveMitigation = defensePower * 0.05f;
+        float minimumDamageFloor = Mathf.Max(1f, amount * 0.25f);
+        float finalMitigatedDamage = Mathf.Max(minimumDamageFloor, amount - effectiveMitigation);
+        int finalRoundedDamage = Mathf.RoundToInt(finalMitigatedDamage);
+
+        // Subtract mitigated health pool metrics cleanly
+        currentHealth -= finalRoundedDamage;
         currentHealth = Mathf.Clamp(currentHealth, 0, maxHealth);
 
-        // 🔥 RE-ROUTE: Force a complete layout check and color validation update loop pass!
-        UpdateBarVisuals();
+        // Spawn red damage number above the player
+        if (DamageNumberFactory.Instance != null)
+        {
+            Vector2 popupPos = (Vector2)transform.position + Vector2.up * 1.2f;
+            DamageNumberFactory.Instance.BurstDamageNumber(finalRoundedDamage, popupPos, new Color(1f, 0.25f, 0.25f));
+        }
 
+        UpdateBarVisuals();
         if (healthSlider != null) healthSlider.value = currentHealth;
 
-        // 🔥 THE COMBAT MATRIX LINK:
-        // Automatically find your combo script and notify it that a hit landed!
-        // This processes your 'musouGainPerHitTaken' calculation seamlessly.
-        PlayerCombo combo = GetComponent<PlayerCombo>();
-        if (combo == null) combo = GetComponentInChildren<PlayerCombo>();
+        // 4. COMBAT MATRIX LINK:
         if (combo != null)
         {
             combo.NotifyPlayerTookDamage();
@@ -144,37 +161,38 @@ public class PlayerHealth : MonoBehaviour
         Rigidbody2D rb = GetComponent<Rigidbody2D>();
         if (rb != null)
         {
-            rb.linearVelocity = Vector2.zero; // Clear existing velocity drift
+            rb.linearVelocity = Vector2.zero;
             rb.AddForce(knockbackForce, ForceMode2D.Impulse);
         }
 
-        PlayerController controller = GetComponent<PlayerController>();
-        if (controller == null) controller = GetComponentInParent<PlayerController>();
+        PlayerController controller = GetComponent<PlayerController>() ?? GetComponentInParent<PlayerController>();
+        Animator anim = GetComponentInChildren<Animator>() ?? GetComponent<Animator>();
 
-        Animator anim = GetComponentInChildren<Animator>();
-        if (anim == null) anim = GetComponent<Animator>();
+        // 5. DEATH CHECK AND CLEANUP WINDOW:
+        if (currentHealth <= 0)
+        {
+            if (anim != null)
+            {
+                anim.SetBool("isMoving", false);
+                anim.SetBool("isHit", false);
+            }
+            Die();
+            return;
+        }
 
+        // 6. STANDARD STAGGER FLINCH EXECUTION:
         if (controller != null && anim != null)
         {
-            // Lock out player controls by entering the stagger state
             controller.currentState = PlayerState.stagger;
-
-            // Clear any active combo sequences running in the background
-            // 🟢 NOTE: This safely cancels normal swings, but your PlayerCombo script 
-            // will automatically ignore this cancel if the Musou ultimate is running!
             if (combo != null) combo.FinishAttack();
 
-            // Play your hit animation state immediately
             anim.SetBool("isHit", true);
             anim.SetBool("isMoving", false);
         }
 
-        if (currentHealth <= 0) Die();
-
         StartCoroutine(InvincibilityRoutine(controller));
     }
 
-    // Updated recovery routine to hand back movement control frames cleanly
     private IEnumerator InvincibilityRoutine(PlayerController controller)
     {
         isInvincible = true;
@@ -308,6 +326,13 @@ public class PlayerHealth : MonoBehaviour
         maxHealth = Mathf.RoundToInt(selectedMaxHealth);
         currentHealth = maxHealth;
 
+        // Sync Defense Power from the selected character profile
+        CharacterData chosenChar = CharacterSelectManager.Instance?.GetSelectedCharacter();
+        if (chosenChar != null)
+        {
+            defensePower = chosenChar.defensePower;
+        }
+
         // 2. Safely locate targeted component paths if they weren't assigned in the scene hierarchy yet
         if (healthSlider == null)
         {
@@ -333,6 +358,27 @@ public class PlayerHealth : MonoBehaviour
             }
         }
 
-        Debug.Log($"<color=#00FF7F>[HEALTH BRIDGE INITIALIZED]:</color> Player health synced! HP: {currentHealth}/{maxHealth} scaled against Cap: {universalMaxCap}");
+        Debug.Log($"<color=#00FF7F>[HEALTH BRIDGE INITIALIZED]:</color> Player health synced! HP: {currentHealth}/{maxHealth} | Defense: {defensePower}");
     }
+
+    // Add inside PlayerHealth.cs:
+    public void PermanentDefenseUpgrade(float boostAmount, float maxDefenseCap = 250f)
+    {
+        CharacterData chosenChar = CharacterSelectManager.Instance?.GetSelectedCharacter();
+        if (chosenChar != null)
+        {
+            chosenChar.permanentDefenseBonus = Mathf.Min(chosenChar.permanentDefenseBonus + boostAmount, maxDefenseCap);
+            defensePower = chosenChar.defensePower;
+        }
+        else
+        {
+            defensePower = Mathf.Min(defensePower + boostAmount, maxDefenseCap);
+        }
+
+        Debug.Log($"<color=#00BFFF>[DEFENSE UP]:</color> Defense increased to {defensePower}!");
+    }
+
+
+
+
 }

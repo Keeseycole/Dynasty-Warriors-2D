@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ed5f74376c0ca940a23a090d03c89e0, type: 3}
+  m_Name: Zhang Jiao
+  m_EditorClassIdentifier: Assembly-CSharp::CharacterData
+  characterName: Zhang Jiao
+  characterTitle: Sun Shang Xiang
+  animatorController: {fileID: 9100000, guid: 54b5d7ff7d94d7b4d9477801d8a32d65, type: 2}
+  gridIcon: {fileID: -9199147259762199403, guid: d9181e61fb29abc46a74ed92b3032f13, type: 3}
+  massivePreview: {fileID: 6869815028266414586, guid: 15b275c51320a294ebf83cb67499ec99, type: 3}
+  baseAttackPower: 133
+  baseDefensePower: 140
+  baseMaxHealth: 188
+  baseMaxMusou: 143
+  uniqueAttackRadius: 1.6
+  moveSpeed: 5
+  permanentHealthBonus: 0
+  permanentAttackBonus: 0
+  permanentDefenseBonus: 0
+  permanentMusouBonus: 0

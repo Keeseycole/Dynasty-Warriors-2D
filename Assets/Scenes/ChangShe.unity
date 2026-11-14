@@ -57491,6 +57491,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fde44519895e4714195707504359c64f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CharecterAnimations
+  anim: {fileID: 0}
+  comboScript: {fileID: 0}
 --- !u!50 &254998138
 Rigidbody2D:
   serializedVersion: 5
@@ -59092,30 +59094,6 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1633909440}
     m_Modifications:
-    - target: {fileID: 2690227536645778262, guid: 0dc472833599d594998124252f6601eb, type: 3}
-      propertyPath: m_IsActive
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 5008426873459646153, guid: 0dc472833599d594998124252f6601eb, type: 3}
-      propertyPath: m_IsActive
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 7300958081532137348, guid: 0dc472833599d594998124252f6601eb, type: 3}
-      propertyPath: m_Sprite
-      value: 
-      objectReference: {fileID: -6726668049695253114, guid: 782b41a3e86c98d4380ce9bf0bb7a48c, type: 3}
-    - target: {fileID: 7300958081532137348, guid: 0dc472833599d594998124252f6601eb, type: 3}
-      propertyPath: m_Color.b
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 7300958081532137348, guid: 0dc472833599d594998124252f6601eb, type: 3}
-      propertyPath: m_Color.g
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 7300958081532137348, guid: 0dc472833599d594998124252f6601eb, type: 3}
-      propertyPath: m_Color.r
-      value: 0.061918736
-      objectReference: {fileID: 0}
     - target: {fileID: 1715940991600306269, guid: 5d9abf432f45c6743a82c27c60c20e02, type: 3}
       propertyPath: m_Name
       value: Task Manager (1)
@@ -59183,6 +59161,30 @@ PrefabInstance:
     - target: {fileID: 6368447286953641740, guid: 5d9abf432f45c6743a82c27c60c20e02, type: 3}
       propertyPath: m_LocalScale.y
       value: 3
+      objectReference: {fileID: 0}
+    - target: {fileID: 2690227536645778262, guid: 0dc472833599d594998124252f6601eb, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5008426873459646153, guid: 0dc472833599d594998124252f6601eb, type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7300958081532137348, guid: 0dc472833599d594998124252f6601eb, type: 3}
+      propertyPath: m_Sprite
+      value: 
+      objectReference: {fileID: -6726668049695253114, guid: 782b41a3e86c98d4380ce9bf0bb7a48c, type: 3}
+    - target: {fileID: 7300958081532137348, guid: 0dc472833599d594998124252f6601eb, type: 3}
+      propertyPath: m_Color.b
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7300958081532137348, guid: 0dc472833599d594998124252f6601eb, type: 3}
+      propertyPath: m_Color.g
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7300958081532137348, guid: 0dc472833599d594998124252f6601eb, type: 3}
+      propertyPath: m_Color.r
+      value: 0.061918736
       objectReference: {fileID: 0}
     m_RemovedComponents:
     - {fileID: 7277015394334506033, guid: 5d9abf432f45c6743a82c27c60c20e02, type: 3}
@@ -59779,6 +59781,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fde44519895e4714195707504359c64f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CharecterAnimations
+  anim: {fileID: 0}
+  comboScript: {fileID: 0}
 --- !u!50 &331153028
 Rigidbody2D:
   serializedVersion: 5
@@ -60615,6 +60619,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fde44519895e4714195707504359c64f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CharecterAnimations
+  anim: {fileID: 0}
+  comboScript: {fileID: 0}
 --- !u!50 &381293737
 Rigidbody2D:
   serializedVersion: 5
@@ -62452,6 +62458,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fde44519895e4714195707504359c64f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CharecterAnimations
+  anim: {fileID: 0}
+  comboScript: {fileID: 0}
 --- !u!50 &444085602
 Rigidbody2D:
   serializedVersion: 5
@@ -63912,6 +63920,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fde44519895e4714195707504359c64f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CharecterAnimations
+  anim: {fileID: 0}
+  comboScript: {fileID: 0}
 --- !u!50 &531664953
 Rigidbody2D:
   serializedVersion: 5
@@ -65835,6 +65845,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fde44519895e4714195707504359c64f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CharecterAnimations
+  anim: {fileID: 0}
+  comboScript: {fileID: 0}
 --- !u!50 &596533111
 Rigidbody2D:
   serializedVersion: 5
@@ -83928,6 +83940,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fde44519895e4714195707504359c64f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CharecterAnimations
+  anim: {fileID: 0}
+  comboScript: {fileID: 0}
 --- !u!50 &627165467
 Rigidbody2D:
   serializedVersion: 5
@@ -88955,6 +88969,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fde44519895e4714195707504359c64f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CharecterAnimations
+  anim: {fileID: 0}
+  comboScript: {fileID: 0}
 --- !u!50 &755174795
 Rigidbody2D:
   serializedVersion: 5
@@ -92721,6 +92737,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fde44519895e4714195707504359c64f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CharecterAnimations
+  anim: {fileID: 0}
+  comboScript: {fileID: 0}
 --- !u!50 &888205649
 Rigidbody2D:
   serializedVersion: 5
@@ -93617,6 +93635,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fde44519895e4714195707504359c64f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CharecterAnimations
+  anim: {fileID: 0}
+  comboScript: {fileID: 0}
 --- !u!50 &911746213
 Rigidbody2D:
   serializedVersion: 5
@@ -98222,6 +98242,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fde44519895e4714195707504359c64f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CharecterAnimations
+  anim: {fileID: 0}
+  comboScript: {fileID: 0}
 --- !u!50 &1070320909
 Rigidbody2D:
   serializedVersion: 5
@@ -104861,6 +104883,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fde44519895e4714195707504359c64f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CharecterAnimations
+  anim: {fileID: 0}
+  comboScript: {fileID: 0}
 --- !u!50 &1278799524
 Rigidbody2D:
   serializedVersion: 5
@@ -107606,6 +107630,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fde44519895e4714195707504359c64f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CharecterAnimations
+  anim: {fileID: 0}
+  comboScript: {fileID: 0}
 --- !u!50 &1330297867
 Rigidbody2D:
   serializedVersion: 5
@@ -107900,6 +107926,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fde44519895e4714195707504359c64f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CharecterAnimations
+  anim: {fileID: 0}
+  comboScript: {fileID: 0}
 --- !u!50 &1334646287
 Rigidbody2D:
   serializedVersion: 5
@@ -108832,6 +108860,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fde44519895e4714195707504359c64f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CharecterAnimations
+  anim: {fileID: 0}
+  comboScript: {fileID: 0}
 --- !u!50 &1352117015
 Rigidbody2D:
   serializedVersion: 5
@@ -117874,6 +117904,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fde44519895e4714195707504359c64f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CharecterAnimations
+  anim: {fileID: 0}
+  comboScript: {fileID: 0}
 --- !u!50 &1465749627
 Rigidbody2D:
   serializedVersion: 5
@@ -120768,30 +120800,6 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1633909440}
     m_Modifications:
-    - target: {fileID: 2690227536645778262, guid: 0dc472833599d594998124252f6601eb, type: 3}
-      propertyPath: m_IsActive
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 5008426873459646153, guid: 0dc472833599d594998124252f6601eb, type: 3}
-      propertyPath: m_IsActive
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 7300958081532137348, guid: 0dc472833599d594998124252f6601eb, type: 3}
-      propertyPath: m_Sprite
-      value: 
-      objectReference: {fileID: -6726668049695253114, guid: 782b41a3e86c98d4380ce9bf0bb7a48c, type: 3}
-    - target: {fileID: 7300958081532137348, guid: 0dc472833599d594998124252f6601eb, type: 3}
-      propertyPath: m_Color.b
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 7300958081532137348, guid: 0dc472833599d594998124252f6601eb, type: 3}
-      propertyPath: m_Color.g
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 7300958081532137348, guid: 0dc472833599d594998124252f6601eb, type: 3}
-      propertyPath: m_Color.r
-      value: 0.061918736
-      objectReference: {fileID: 0}
     - target: {fileID: 1715940991600306269, guid: 5d9abf432f45c6743a82c27c60c20e02, type: 3}
       propertyPath: m_Name
       value: Task Manager
@@ -120859,6 +120867,30 @@ PrefabInstance:
     - target: {fileID: 6368447286953641740, guid: 5d9abf432f45c6743a82c27c60c20e02, type: 3}
       propertyPath: m_LocalScale.y
       value: 3
+      objectReference: {fileID: 0}
+    - target: {fileID: 2690227536645778262, guid: 0dc472833599d594998124252f6601eb, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5008426873459646153, guid: 0dc472833599d594998124252f6601eb, type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7300958081532137348, guid: 0dc472833599d594998124252f6601eb, type: 3}
+      propertyPath: m_Sprite
+      value: 
+      objectReference: {fileID: -6726668049695253114, guid: 782b41a3e86c98d4380ce9bf0bb7a48c, type: 3}
+    - target: {fileID: 7300958081532137348, guid: 0dc472833599d594998124252f6601eb, type: 3}
+      propertyPath: m_Color.b
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7300958081532137348, guid: 0dc472833599d594998124252f6601eb, type: 3}
+      propertyPath: m_Color.g
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7300958081532137348, guid: 0dc472833599d594998124252f6601eb, type: 3}
+      propertyPath: m_Color.r
+      value: 0.061918736
       objectReference: {fileID: 0}
     m_RemovedComponents:
     - {fileID: 7277015394334506033, guid: 5d9abf432f45c6743a82c27c60c20e02, type: 3}
@@ -121761,6 +121793,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fde44519895e4714195707504359c64f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CharecterAnimations
+  anim: {fileID: 0}
+  comboScript: {fileID: 0}
 --- !u!50 &1589450225
 Rigidbody2D:
   serializedVersion: 5
@@ -122616,6 +122650,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fde44519895e4714195707504359c64f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CharecterAnimations
+  anim: {fileID: 0}
+  comboScript: {fileID: 0}
 --- !u!50 &1593054748
 Rigidbody2D:
   serializedVersion: 5
@@ -130896,6 +130932,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fde44519895e4714195707504359c64f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CharecterAnimations
+  anim: {fileID: 0}
+  comboScript: {fileID: 0}
 --- !u!50 &1844379202
 Rigidbody2D:
   serializedVersion: 5
@@ -134269,6 +134307,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1863452493a877a478e6b1b88a3b12fc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MusouUnit
+--- !u!114 &1954129452 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 5338161601608060277, guid: 7691ec1fa5267024795a3d29c7a43c7f, type: 3}
+  m_PrefabInstance: {fileID: 6596118370509283444}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5f7201a12d95ffc409449d95f23cf332, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Text
 --- !u!114 &1957099137 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 6603027640508623494, guid: fce2d7a9375dd6e4abe71dfbd539a3af, type: 3}
@@ -134569,6 +134618,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fde44519895e4714195707504359c64f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CharecterAnimations
+  anim: {fileID: 0}
+  comboScript: {fileID: 0}
 --- !u!50 &1980703457
 Rigidbody2D:
   serializedVersion: 5
@@ -137301,6 +137352,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fde44519895e4714195707504359c64f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CharecterAnimations
+  anim: {fileID: 0}
+  comboScript: {fileID: 0}
 --- !u!50 &2083950083
 Rigidbody2D:
   serializedVersion: 5
@@ -138859,6 +138912,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fde44519895e4714195707504359c64f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CharecterAnimations
+  anim: {fileID: 0}
+  comboScript: {fileID: 0}
 --- !u!50 &2112903464
 Rigidbody2D:
   serializedVersion: 5
@@ -168489,6 +168544,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fde44519895e4714195707504359c64f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CharecterAnimations
+  anim: {fileID: 0}
+  comboScript: {fileID: 0}
 --- !u!50 &2139039947
 Rigidbody2D:
   serializedVersion: 5
@@ -169618,6 +169675,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fde44519895e4714195707504359c64f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CharecterAnimations
+  anim: {fileID: 0}
+  comboScript: {fileID: 0}
 --- !u!4 &989587085426534646
 Transform:
   m_ObjectHideFlags: 0
@@ -170408,6 +170467,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fde44519895e4714195707504359c64f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CharecterAnimations
+  anim: {fileID: 0}
+  comboScript: {fileID: 0}
 --- !u!114 &2033393078747017500
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -170481,6 +170542,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fde44519895e4714195707504359c64f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CharecterAnimations
+  anim: {fileID: 0}
+  comboScript: {fileID: 0}
 --- !u!114 &2131091503809497473 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 2131091504293678859, guid: 7691ec1fa5267024795a3d29c7a43c7f, type: 3}
@@ -174059,6 +174122,10 @@ PrefabInstance:
       propertyPath: m_AnchoredPosition.x
       value: -257
       objectReference: {fileID: 0}
+    - target: {fileID: 1112333504981240832, guid: 7691ec1fa5267024795a3d29c7a43c7f, type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 1416359976463915739, guid: 7691ec1fa5267024795a3d29c7a43c7f, type: 3}
       propertyPath: m_AnchorMax.x
       value: 0
@@ -174090,6 +174157,10 @@ PrefabInstance:
     - target: {fileID: 1927965037312569406, guid: 7691ec1fa5267024795a3d29c7a43c7f, type: 3}
       propertyPath: m_Color.r
       value: 0.4764151
+      objectReference: {fileID: 0}
+    - target: {fileID: 2253538223828766937, guid: 7691ec1fa5267024795a3d29c7a43c7f, type: 3}
+      propertyPath: m_IsActive
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 2956219751047093228, guid: 7691ec1fa5267024795a3d29c7a43c7f, type: 3}
       propertyPath: m_SizeDelta.y
@@ -174125,7 +174196,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6236782479921236050, guid: 7691ec1fa5267024795a3d29c7a43c7f, type: 3}
       propertyPath: m_IsActive
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 6961130307597631030, guid: 7691ec1fa5267024795a3d29c7a43c7f, type: 3}
       propertyPath: m_Pivot.x
@@ -174214,6 +174285,14 @@ PrefabInstance:
     - target: {fileID: 7787520598755704388, guid: 7691ec1fa5267024795a3d29c7a43c7f, type: 3}
       propertyPath: m_AnchorMax.y
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8910007902838289200, guid: 7691ec1fa5267024795a3d29c7a43c7f, type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 9035516474973569744, guid: 7691ec1fa5267024795a3d29c7a43c7f, type: 3}
+      propertyPath: m_IsActive
+      value: 1
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -174789,6 +174868,10 @@ PrefabInstance:
       propertyPath: playerMoraleFillImage
       value: 
       objectReference: {fileID: 2131091503809497473}
+    - target: {fileID: 5271678715429860079, guid: 8f13c34b92e25664190d3b6c1ba846ec, type: 3}
+      propertyPath: currentDifficulty
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 5720738209548183347, guid: 8f13c34b92e25664190d3b6c1ba846ec, type: 3}
       propertyPath: objectToActivate
       value: 
@@ -174797,6 +174880,10 @@ PrefabInstance:
       propertyPath: musicSource
       value: 
       objectReference: {fileID: 1326013112}
+    - target: {fileID: 6430566456228558982, guid: 8f13c34b92e25664190d3b6c1ba846ec, type: 3}
+      propertyPath: musicMasterVolume
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 7102659490823129912, guid: 8f13c34b92e25664190d3b6c1ba846ec, type: 3}
       propertyPath: defeatScreenPanel
       value: 
@@ -174809,6 +174896,10 @@ PrefabInstance:
       propertyPath: victoryScreenPanel
       value: 
       objectReference: {fileID: 2253538223210370643}
+    - target: {fileID: 7923520871533110863, guid: 8f13c34b92e25664190d3b6c1ba846ec, type: 3}
+      propertyPath: koText
+      value: 
+      objectReference: {fileID: 1954129452}
     - target: {fileID: 7925333567483744723, guid: 8f13c34b92e25664190d3b6c1ba846ec, type: 3}
       propertyPath: comboText
       value: 
@@ -175452,6 +175543,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fde44519895e4714195707504359c64f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CharecterAnimations
+  anim: {fileID: 0}
+  comboScript: {fileID: 0}
 --- !u!61 &7728328727919387774
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -175510,6 +175603,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fde44519895e4714195707504359c64f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CharecterAnimations
+  anim: {fileID: 0}
+  comboScript: {fileID: 0}
 --- !u!1 &7772121696125982428
 GameObject:
   m_ObjectHideFlags: 0

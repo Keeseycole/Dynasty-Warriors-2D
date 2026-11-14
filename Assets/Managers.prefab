@@ -143,7 +143,7 @@ MonoBehaviour:
   playerSideUnits: []
   enemySideUnits: []
   simulationTickRate: 1.5
-  offScreenDistanceThreshold: 25
+  offScreenDistanceThreshold: 0
 --- !u!1 &2554767442858110153
 GameObject:
   m_ObjectHideFlags: 0
@@ -214,7 +214,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2528980fbc955d84fbc299aa3bb0d4f9, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::StageMusicTrigger
-  stageBattleMusic: {fileID: 0}
+  stageBattleMusic: {fileID: 8300000, guid: 7c1b27fe4c11c074298d0d5ec1dad53a, type: 3}
 --- !u!1 &2675924017999158886
 GameObject:
   m_ObjectHideFlags: 0
@@ -311,7 +311,13 @@ MonoBehaviour:
   sfxPoolSize: 12
   soundLibrary:
   - soundName: HitImpact
-    clip: {fileID: 8300000, guid: d9408032a697d624fbb2507e0c1af18d, type: 3}
+    clip: {fileID: 8300000, guid: 6e0c2b8d5b90d9045a38c476132a8c31, type: 3}
+  grassFootsteps: []
+  dirtFootsteps: []
+  stoneFootsteps: []
+  musicMasterVolume: 0.5
+  sfxMasterVolume: 0.8
+  footstepMasterVolume: 0.3
 --- !u!1 &4597078338713046502
 GameObject:
   m_ObjectHideFlags: 0
@@ -461,6 +467,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 4580594615388818827}
     m_Modifications:
+    - target: {fileID: 725172394481721059, guid: ce74d25c448d6ed4bbfd52653d19181b, type: 3}
+      propertyPath: maxAttackerSlots
+      value: 20
+      objectReference: {fileID: 0}
     - target: {fileID: 2966823858419029960, guid: ce74d25c448d6ed4bbfd52653d19181b, type: 3}
       propertyPath: m_LocalPosition.x
       value: -24.26136
@@ -505,7 +515,8 @@ PrefabInstance:
       propertyPath: m_Name
       value: BattleManager
       objectReference: {fileID: 0}
-    m_RemovedComponents: []
+    m_RemovedComponents:
+    - {fileID: 1572718693858142260, guid: ce74d25c448d6ed4bbfd52653d19181b, type: 3}
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents:
@@ -523,7 +534,7 @@ PrefabInstance:
       addedObject: {fileID: 7925333567483744723}
     - targetCorrespondingSourceObject: {fileID: 7849452676625102797, guid: ce74d25c448d6ed4bbfd52653d19181b, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 3935613108898968592}
+      addedObject: {fileID: 7923520871533110863}
   m_SourcePrefab: {fileID: 100100000, guid: ce74d25c448d6ed4bbfd52653d19181b, type: 3}
 --- !u!1 &3293236984565922315 stripped
 GameObject:
@@ -542,8 +553,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0037585d12fdabc478fd8a5d6b4d2cdd, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::HitLagManager
-  standardHitLagDuration: 0.18
-  heavyHitLagDuration: 0.18
+  standardHitLagDuration: 0.2
+  heavyHitLagDuration: 0.2
 --- !u!114 &3182030900138925067
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -591,7 +602,7 @@ MonoBehaviour:
   tier2Color: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
   tier3Color: {r: 1, g: 0.5, b: 0, a: 1}
   tier4Color: {r: 1, g: 0, b: 0, a: 1}
---- !u!114 &3935613108898968592
+--- !u!114 &7923520871533110863
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

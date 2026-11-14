@@ -27,3 +27,19 @@ MonoBehaviour:
   permanentAttackBonus: 0
   permanentDefenseBonus: 0
   permanentMusouBonus: 0
+  isMusouRangedUnit: 1
+  musouProjectileAssetPrefab: {fileID: 4886058429657588587, guid: 56d8ff6c667e24b4da35f0a89ba519d5, type: 3}
+  musouProjectileCount: 3
+  musouSpreadArcAngle: 30
+  musouSpawnSeparation: 0.25
+  projectileMovementSpeedScalar: 12
+  charge1IsProjectile: 0
+  charge2IsProjectile: 0
+  charge3IsProjectile: 1
+  charge4IsProjectile: 0
+  charge5IsProjectile: 0
+  chargeProjectileAssetPrefab: {fileID: 4886058429657588587, guid: 56d8ff6c667e24b4da35f0a89ba519d5, type: 3}
+  chargeProjectileCount: 3
+  chargeSpreadArcAngle: 25
+  chargeSpawnSeparation: 0.25
+  chargeProjectileSpeed: 12

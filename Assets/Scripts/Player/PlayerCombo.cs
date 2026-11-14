@@ -20,6 +20,11 @@ public enum ComboState
 }
 public class PlayerCombo : MonoBehaviour
 {
+    [Header("⚔️ Character Combat Stats")]
+    public float currentAttackPower = 100f;
+
+    public bool debugOverrideAttackPower = false;
+
     PlayerState playerState;
     PlayerController playerController;
     private CharecterAnimations attackAnim;
@@ -32,6 +37,8 @@ public class PlayerCombo : MonoBehaviour
     public ComboState currentComboState;
 
     public bool isAttacking;
+
+    private ComboState activeStrikeSnapshot = ComboState.None;
 
 
     [Header("Attack Movement")]
@@ -72,12 +79,12 @@ public class PlayerCombo : MonoBehaviour
     [Header("🔥 Musou Special Gauge Matrix")]
     [SerializeField] private UnityEngine.UI.Slider musouBarSlider;
 
-    public float maxMusouEnergy { get; set; } = 100f;
-    public float _currentMusouEnergy = 0f;
+    public float maxMusouEnergy { get; set; }
+    public float _currentMusouEnergy;
 
     [Tooltip("How long your special invincibility and damage-boost attack flurry lasts (in seconds).")]
     public float musouSpecialDuration = 2.5f;
-    private bool isExecutingMusouSpecial = false;
+    public bool isExecutingMusouSpecial = false;
 
   
     // 🟢 FIXED: Expose the Fill Image directly to the inspector!
@@ -160,8 +167,13 @@ public class PlayerCombo : MonoBehaviour
     [Tooltip("If checked, Charge 4 will act as a full circular crowd-clearing sweep.")]
     public bool charge4IsAOE = true; // Enabled by default for your main finisher!
 
-    [Tooltip("If checked, Charge 5 will act as a full circular crowd-clearing sweep.")]
-    public bool charge5IsAOE = true;
+ 
+
+    [Tooltip("If checked, your Musou ultimate flurry attacks will explode into full circular crowd-clearing sweeps around the player.")]
+    public bool musouIsAOE = false;
+
+    [Tooltip("The explicit circle radius size used during ultimate flurry strikes if 'musouIsAOE' is checked.")]
+    public float musouAOERadius = 6.0f;
 
     [Header("💥 AOE Blast Zone Tuning")]
     [Tooltip("Base damage dealt by standard light attacks.")]
@@ -189,8 +201,54 @@ public class PlayerCombo : MonoBehaviour
     [Tooltip("The explicit circle radius size used if Charge 4 is checked as an AOE strike.")]
     public float charge4AOERadius = 5.0f;
 
-    [Tooltip("The explicit circle radius size used if Charge 5 is checked as an AOE strike.")]
-    public float charge5AOERadius = 5.5f;
+    
+
+    [Header("🏹 Charge Attack Projectile Options")]
+    [Tooltip("Check the boxes for whichever Charge attacks should fire projectiles instead of melee sweeps.")]
+    public bool charge1IsProjectile = false;
+    public bool charge2IsProjectile = false;
+    public bool charge3IsProjectile = false;
+    public bool charge4IsProjectile = false;
+    
+
+    [Tooltip("Optional separate projectile prefab for Charge attacks. If left empty, it uses your Musou projectile prefab.")]
+    public GameObject chargeProjectilePrefab;
+
+    [Range(1, 15)] public int chargeProjectileCount = 3;
+    public float chargeSpreadArcAngle = 25f;
+    public float chargeSpawnSeparation = 0.25f;
+    public float chargeProjectileSpeed = 12.0f;
+
+
+    [Header("🔥 Musou Time Scaling")]
+    [Tooltip("If checked, the Musou special ignores hardcoded timers and runs strictly for the exact length of your clip!")]
+    public bool useNativeAnimationTiming = true;
+
+    [Header("🏹 Musou Projectile Configuration")]
+    [Tooltip("If checked, your Musou ultimate attacks will fire projectiles forward instead of calculating close-range circular sweeps.")]
+    public bool musouIsProjectile = false;
+
+    [Tooltip("The projectile prefab (like an arrow, blade wave, or energy ball) to instantiate during the ultimate flurry.")]
+    public GameObject musouProjectilePrefab;
+
+    [Tooltip("The speed at which the fired Musou projectiles travel forward.")]
+    public float musouProjectileSpeed = 12.0f;
+
+    [Header("🏹 Musou Projectile Configuration")]
+    [Tooltip("🟢 CHECK THIS FOR QUICK TESTING! Forces the script to bypass Character Select on Start so you can test your projectile prefabs instantly.")]
+    public bool debugForceTestingProjectile = false;
+
+    private float lastExecutedHitScanTime = 0f;
+
+    [Header("🏹 Musou Projectile Configuration")]
+    [Tooltip("How many projectiles to spawn simultaneously in an arc on every single fire cycle.")]
+    [Range(1, 15)] public int musouProjectileCount = 3;
+
+    [Tooltip("The total width of the fan-fire spread arc in degrees. A value of 30f splits the angles evenly from side to side.")]
+    public float musouSpreadArcAngle = 30f;
+
+    [Tooltip("The starting physical gap spacing between each spawned projectile when they are instantiated.")]
+    public float musouSpawnPositionSeparation = 0.25f;
 
     void Awake()
     {
@@ -213,51 +271,91 @@ public class PlayerCombo : MonoBehaviour
         nextAllowedStrikeTime = Time.time;
         inputQueuedForNextAttack = false;
 
-        // 🟢 THE HARD ORIENTATION FIX:
-        // Forcefully wipe any cached editor/inspector references and query the Selection Manager directly
-        // to guarantee your clone tracks the absolute active profile at runtime!
-        if (CharacterSelectManager.Instance != null)
-        {
-            selectedCharacterProfile = CharacterSelectManager.Instance.GetSelectedCharacter();
-        }
-
-        // 2. 🔥 THE REINFORCED CAPACITY FAILURE GUARD:
         if (selectedCharacterProfile != null)
         {
-          
             maxMusouEnergy = Mathf.Max(selectedCharacterProfile.maxMusouCapacity, 100f);
 
-            float calculatedReach = Mathf.Max(selectedCharacterProfile.uniqueAttackRadius, 1.6f);
-            InitializeCharacterRange(calculatedReach);
-            attackRange = calculatedReach;
-
-            if (myNativeAnimator != null && selectedCharacterProfile.animatorController != null)
+            // Only overwrite currentAttackPower if you aren't manually testing it in the Inspector!
+            if (!debugOverrideAttackPower)
             {
-                myNativeAnimator.runtimeAnimatorController = selectedCharacterProfile.animatorController;
+                currentAttackPower = Mathf.Max(selectedCharacterProfile.attackPower, 10f);
             }
 
-            if (playerController == null) playerController = GetComponent<PlayerController>();
-            if (playerController != null)
+            // 2. Inside PlayerCombo.Start(), right where you load maxMusouEnergy from selectedCharacterProfile:
+            if (selectedCharacterProfile != null)
             {
-                playerController.moveSpeed = selectedCharacterProfile.moveSpeed;
+                maxMusouEnergy = Mathf.Max(selectedCharacterProfile.maxMusouCapacity, 100f);
+                currentAttackPower = Mathf.Max(selectedCharacterProfile.attackPower, 10f);
+                selectedCharacterProfile = CharacterSelectManager.Instance.GetSelectedCharacter();
             }
-        }
-        else
-        {
-            maxMusouEnergy = 100f;
-            attackRange = baseAttackRadius;
-          
-        }
 
-        // 3. Initialize the slider visuals AFTER character data capacity metrics are verified
-        InitMusouGauge();
+            // 1. Always load normal character stats & Charge AOE radii first so they never break during testing
+            if (selectedCharacterProfile != null)
+            {
+                maxMusouEnergy = Mathf.Max(selectedCharacterProfile.maxMusouCapacity, 100f);
 
-        if (CharacterSelectManager.Instance != null)
-        {
-            CharacterSelectManager.Instance.BindActivePlayerToUI(this);
+                float calculatedReach = Mathf.Max(selectedCharacterProfile.uniqueAttackRadius, 1.6f);
+                InitializeCharacterRange(calculatedReach);
+                attackRange = calculatedReach;
+
+                // Load Musou projectile settings from CharacterData
+                musouIsProjectile = selectedCharacterProfile.isMusouRangedUnit;
+                musouProjectilePrefab = selectedCharacterProfile.musouProjectileAssetPrefab;
+                musouProjectileCount = Mathf.Max(1, selectedCharacterProfile.musouProjectileCount);
+                musouSpreadArcAngle = selectedCharacterProfile.musouSpreadArcAngle;
+                musouSpawnPositionSeparation = selectedCharacterProfile.musouSpawnSeparation;
+                musouProjectileSpeed = selectedCharacterProfile.projectileMovementSpeedScalar > 1f ?
+                    selectedCharacterProfile.projectileMovementSpeedScalar : 12.0f;
+
+                // Load Charge 1-5 projectile settings from CharacterData
+                charge1IsProjectile = selectedCharacterProfile.charge1IsProjectile;
+                charge2IsProjectile = selectedCharacterProfile.charge2IsProjectile;
+                charge3IsProjectile = selectedCharacterProfile.charge3IsProjectile;
+                charge4IsProjectile = selectedCharacterProfile.charge4IsProjectile;
+                chargeProjectilePrefab = selectedCharacterProfile.chargeProjectileAssetPrefab;
+                chargeProjectileCount = Mathf.Max(1, selectedCharacterProfile.chargeProjectileCount);
+                chargeSpreadArcAngle = selectedCharacterProfile.chargeSpreadArcAngle;
+                chargeSpawnSeparation = selectedCharacterProfile.chargeSpawnSeparation;
+                chargeProjectileSpeed = selectedCharacterProfile.chargeProjectileSpeed > 1f ?
+                    selectedCharacterProfile.chargeProjectileSpeed : 12.0f;
+
+                if (myNativeAnimator != null && selectedCharacterProfile.animatorController != null)
+                {
+                    myNativeAnimator.runtimeAnimatorController = selectedCharacterProfile.animatorController;
+                    myNativeAnimator.Rebind();
+                    myNativeAnimator.Update(0f);
+                }
+
+                if (playerController == null) playerController = GetComponent<PlayerController>();
+                if (playerController != null)
+                {
+                    playerController.moveSpeed = selectedCharacterProfile.moveSpeed;
+                }
+            }
+            else
+            {
+                maxMusouEnergy = 100f;
+                attackRange = baseAttackRadius;
+            }
+
+            // 2. Apply testing override AFTER normal stats load so Charge AOEs and Animator bindings stay intact!
+            if (debugForceTestingProjectile)
+            {
+                musouIsProjectile = true;
+                Debug.Log("<color=lime>[PROJECTILE TESTING ACTIVATED]:</color> Using local Inspector projectile settings while preserving normal stats.");
+            }
+
+            // Initialize the canvas UI graphic containers cleanly
+            InitMusouGauge();
+
+            if (CharacterSelectManager.Instance != null)
+            {
+                CharacterSelectManager.Instance.BindActivePlayerToUI(this);
+            }
         }
     }
-   void Update()
+
+    void Update()
     {
 
 
@@ -303,13 +401,6 @@ public class PlayerCombo : MonoBehaviour
         ExecuteNextComboStrike();
     }
 
-
-    // ========================================================================
-    // 🟩 UNIFIED LOCK-STEP INPUT STREAM (FIXED FREEZING ON ATTACK1):
-    // Simplified your button checks! Pressing buttons mid-swing now strictly sets 
-    // your input queue flag. The script waits patiently for the swing to complete 
-    // before advancing your counters, completely stopping combo skipping bugs!
-    // ========================================================================
     public void ComboAttacks()
     {
         if (isExecutingMusouSpecial) return;
@@ -688,40 +779,33 @@ private bool HasAnimatorParameter(Animator animatorComponent, string paramName)
 
     private void TriggerMusouFlurryStrike()
     {
-        // 1. Process area damage via your existing hit scanner
-        CheckForHit();
+        // 🟢 FIXED: CheckForHit() has been completely removed from here!
+        // Your timeline Animation Event keyframe will handle firing it perfectly.
 
-        // 2. Fetch your clean character animation abstraction layer
         CharecterAnimations animScript = GetComponent<CharecterAnimations>();
         if (animScript == null) animScript = GetComponentInChildren<CharecterAnimations>();
 
-        if (animScript != null)
+        if (myNativeAnimator != null)
         {
-            // Reset standard combo string checkmarks to clear structural locks
-            animScript.ResetAllAttackStates();
+            if (animScript != null) animScript.ResetAllAttackStates();
 
-            // 🟢 FIXED: Alternates perfectly between Attack1 and Attack2 instead of picking at random!
-            if (alternateStrike)
+            // Inform the animator tree that we are running the ultimate
+            if (HasAnimatorParameter(myNativeAnimator, "musou"))
             {
-                animScript.Attack1();
-            }
-            else
-            {
-                animScript.Attack2();
+                myNativeAnimator.SetBool("musou", true);
             }
 
-            // Flip the checkbox flag so the very next tick plays the opposite animation strike
-            alternateStrike = !alternateStrike;
-        }
-        else if (myNativeAnimator != null)
-        {
-            // Fallback emergency safety net: Use your parameter panel settings directly if script is missing
-            string fallbackParam = alternateStrike ? "attack1" : "attack2";
-            myNativeAnimator.SetTrigger(fallbackParam);
-            alternateStrike = !alternateStrike;
+            // Recycle your sprite layers cleanly to restart your animation loop
+            // Make sure "Musou" matches your animator state box name EXACTLY!
+            myNativeAnimator.Play("Musou", 0, 0f);
+
+            if (animScript != null)
+            {
+                animScript.Musou();
+            }
         }
 
-        // 3. Keep applying forward lunges so your character cuts through dense groups of grunts
+        // Keep applying forward momentum lunges so your character cuts through dense squads
         float force = basicStepForce * 1.2f;
         Vector2 stepDir = playerController != null ? playerController.lastLookDir : Vector2.down;
 
@@ -731,62 +815,70 @@ private bool HasAnimatorParameter(Animator animatorComponent, string paramName)
             rb.AddForce(stepDir * force, ForceMode2D.Impulse);
         }
     }
+    // Supporting helper routine to house your microsecond frame wind-up window
+    private System.Collections.IEnumerator DelayedMusouHitScanRoutineCo(float delayDuration)
+    {
+        yield return new WaitForSeconds(delayDuration);
+
+        // Only execute the hit pass if the ultimate special wasn't cancelled or interrupted early
+        if (isExecutingMusouSpecial)
+        {
+            CheckForHit();
+        }
+    }
 
     private IEnumerator ExecuteMusouSpecialAttackCo()
     {
         isExecutingMusouSpecial = true;
+        isAttacking = true;
 
-        // 🔥 STEP 1: CALCULATE THE DURATION PER INDIVIDUAL POINT EXTENSION
-        // 100f remains our standard baseline starting capacity.
-        // We isolate the exact amount of single raw capacity points gained over that limit.
         float singlePointsEarnedOverBaseline = maxMusouEnergy - 100f;
-
-        // Safeguard to ensure it doesn't subtract time if max capacity is somehow under 100
         if (singlePointsEarnedOverBaseline < 0) singlePointsEarnedOverBaseline = 0f;
 
-        // Total Dynamic Duration = Baseline Duration + (Raw Single Points * Your Inspector Setting)
         float calculatedDynamicDuration = musouSpecialDuration + (singlePointsEarnedOverBaseline * bonusSecondsPerMusouUp);
 
-       
-
-        // Grant the player absolute combat invincibility using the new calculated length
-        PlayerHealth health = GetComponent<PlayerHealth>();
-        if (health == null) health = GetComponentInChildren<PlayerHealth>();
+        PlayerHealth health = GetComponent<PlayerHealth>() ?? GetComponentInChildren<PlayerHealth>();
         if (health != null) health.invincibilityDuration = calculatedDynamicDuration + 0.5f;
 
-        // 2. Heavy cinematic freeze-frame presentation
+        isCurrentlyFlashingBar = false;
+        hasFlashedMax = false;
+
         if (SoundManager.Instance != null) //SoundManager.Instance.PlaySFX("MusouActivateScream", 1f);
-        Time.timeScale = 0.4f;
+            Time.timeScale = 0.4f;
         yield return new WaitForSecondsRealtime(0.4f);
-        Time.timeScale = 1f; // Restore normal speed
+        Time.timeScale = 1f;
 
-        // 3. THE FRAME-BY-FRAME DRAIN AND BUTTON-HOLD LOOP:
-        float continuousAttackTimer = 0f;
-        float musouHeldAttackRate = 0.28f;
+        // Trigger your visual state loops once on start
+        TriggerMusouFlurryStrike();
 
-        while (currentMusouEnergy > 0f)
+        float elapsedUltimateTime = 0f;
+        float projectileFireCooldownTimer = 0f;
+
+        // 📐 TUNING GATEWAY: How fast you shoot projectiles forward when holding the button!
+        // Set this to a rapid rate (e.g., 0.15f for an endless stream, or 0.32f to match weapon swings)
+        float delayBetweenProjectiles = attackClipDuration > 0.05f ? attackClipDuration : 0.22f;
+
+        while (elapsedUltimateTime < calculatedDynamicDuration && currentMusouEnergy > 0f)
         {
-            bool isHoldingAttack = Input.GetKey(KeyCode.LeftShift) || Input.GetButton("Submit") || Input.GetButton("Fire1");
+            float delta = Time.deltaTime;
+            elapsedUltimateTime += delta;
+            projectileFireCooldownTimer -= delta;
 
-            if (!isHoldingAttack)
+            // 🟢 THE CLOCK-DRIVEN FORCE LAUNCHER:
+            // If your character is a ranged unit, we bypass animation clip event delays completely 
+            // and force the projectile to launch directly from our code loop every fraction of a second!
+            if (musouIsProjectile && projectileFireCooldownTimer <= 0f)
             {
-               
-                break;
+                CheckForHit(); // Force fires your projectile spawner code right now!
+                projectileFireCooldownTimer = delayBetweenProjectiles;
             }
 
-            // Uses your customized dynamic duration bounds so the slider gauge drains flawlessly
-            float burnAmountPerFrame = (maxMusouEnergy / calculatedDynamicDuration) * Time.deltaTime;
-            currentMusouEnergy -= burnAmountPerFrame;
+            // Drain your energy bar smoothly over your dynamic duration bounds
+            float burnAmountPerFrame = (maxMusouEnergy / calculatedDynamicDuration) * delta;
+            _currentMusouEnergy -= burnAmountPerFrame;
+            UpdateMusouUI();
 
-            if (continuousAttackTimer > 0f) continuousAttackTimer -= Time.deltaTime;
-
-            if (continuousAttackTimer <= 0f)
-            {
-                TriggerMusouFlurryStrike();
-                continuousAttackTimer = musouHeldAttackRate;
-            }
-
-            yield return null; // Wait for the very next frame
+            yield return null;
         }
 
         // =========================================================================
@@ -796,28 +888,22 @@ private bool HasAnimatorParameter(Animator animatorComponent, string paramName)
         isAttacking = false;
         currentComboState = ComboState.None;
         inputQueuedForNextAttack = false;
-
-        if (health != null) health.invincibilityDuration = 0.5f;
-
-        if (playerController != null)
-        {
-            playerController.currentState = PlayerState.idle;
-        }
-
-        if (rb != null)
-        {
-            rb.linearVelocity = Vector2.zero;
-        }
+        _currentMusouEnergy = 0f;
 
         if (myNativeAnimator != null)
         {
-            myNativeAnimator.Rebind();
-            myNativeAnimator.Update(0f);
+            if (HasAnimatorParameter(myNativeAnimator, "musou"))
+            {
+                myNativeAnimator.SetBool("musou", false);
+            }
+            myNativeAnimator.Play("Idle Tree", 0, 0f);
         }
 
-        UpdateMusouUI();
+        if (health != null) health.invincibilityDuration = 0.5f;
+        if (playerController != null) playerController.currentState = PlayerState.idle;
+        if (rb != null) rb.linearVelocity = Vector2.zero;
 
-       
+        UpdateMusouUI();
     }
     public float currentMusouEnergy
     {
@@ -912,150 +998,311 @@ private bool HasAnimatorParameter(Animator animatorComponent, string paramName)
     }
     public void CheckForHit()
     {
+        ComboState effectiveState = (currentComboState != ComboState.None) ? currentComboState : activeStrikeSnapshot;
+        float scaledDamage = CalculateAttackDamage(effectiveState);
+
+        // 1. DEBOUNCE GATEWAY: Blocks duplicate hit registration ticks on the same frame
+        if (Time.time == lastExecutedHitScanTime) return;
+        lastExecutedHitScanTime = Time.time;
+
         if (playerController == null)
         {
-            playerController = GetComponent<PlayerController>();
-            if (playerController == null) playerController = GetComponentInParent<PlayerController>();
+            playerController = GetComponent<PlayerController>() ?? GetComponentInParent<PlayerController>();
         }
 
-        float currentRange = attackRange;
-        float damage = 10f;
-        float knockbackForce = .5f;
-
-        bool isFinisher = (currentComboState == ComboState.Attack5);
-
-        if (isFinisher)
+        // =========================================================================
+        // 🏹 UNIFIED PROJECTILE LAUNCH GATEWAY (MUSOU & CHARGE ATTACKS):
+        // =========================================================================
+        if (ShouldFireProjectileForCurrentAttack())
         {
-            currentRange = attackRange * finisherRangeMultiplier;
-            damage = 13f;
+            if (isExecutingMusouSpecial)
+            {
+                FireProjectileVolley(
+                    musouProjectilePrefab,
+                    musouProjectileCount,
+                    musouSpreadArcAngle,
+                    musouSpawnPositionSeparation,
+                    musouProjectileSpeed,
+                    scaledDamage, // Uses scaled Musou damage!
+                    1.2f
+                );
+            }
+            else
+            {
+                GameObject activeChargePrefab = chargeProjectilePrefab != null ? chargeProjectilePrefab : musouProjectilePrefab;
+                FireProjectileVolley(
+                    activeChargePrefab,
+                    chargeProjectileCount,
+                    chargeSpreadArcAngle,
+                    chargeSpawnSeparation,
+                    chargeProjectileSpeed,
+                    scaledDamage, // Uses scaled Charge 1-5 damage!
+                    1.4f
+                );
+            }
+            return;
+        }
+
+        if (isExecutingMusouSpecial && musouIsProjectile)
+        {
+            Debug.Log($"<color=cyan>[MUSOU WIDE VOLLEY]:</color> Spawning {musouProjectileCount} spaced projectiles!");
+
+            Vector2 baselineLookDir = (playerController != null && playerController.lastLookDir != Vector2.zero)
+                ? playerController.lastLookDir.normalized
+                : ((transform.localScale.x > 0f) ? Vector2.right : Vector2.left);
+
+            // Core visual anchor centered around the character's chest area
+            Vector3 baseFirePos = (Vector3)transform.position + (Vector3.up * 0.5f) + ((Vector3)baselineLookDir * 0.5f);
+
+          
+            Vector3 perpendicularSideVector = new Vector3(-baselineLookDir.y, baselineLookDir.x, 0f).normalized;
+
+            float baseCenterAngle = Mathf.Atan2(baselineLookDir.y, baselineLookDir.x) * Mathf.Rad2Deg;
+            int totalShots = Mathf.Max(1, musouProjectileCount);
+
+            for (int i = 0; i < totalShots; i++)
+            {
+                float currentModifierAngle = 0f;
+                float currentPositionOffsetFactor = 0f;
+
+                if (totalShots > 1)
+                {
+                    float fractionFactor = (float)i / (totalShots - 1);
+
+                    // 1. Calculate angular flight trajectories spread
+                    currentModifierAngle = (fractionFactor * musouSpreadArcAngle) - (musouSpreadArcAngle * 0.5f);
+
+                    // 2. 🟢 Calculate the physical starting position layout offset across the sideways vector!
+                    currentPositionOffsetFactor = (fractionFactor * (totalShots - 1) * musouSpawnPositionSeparation) - (((totalShots - 1) * musouSpawnPositionSeparation) * 0.5f);
+                }
+
+                float targetFinalAngle = baseCenterAngle + currentModifierAngle;
+                Quaternion targetRotation = Quaternion.Euler(0, 0, targetFinalAngle);
+
+                // Calculate the unique shifted starting spawn location for this specific arrow clone
+                Vector3 individualSpawnPoint = baseFirePos + (perpendicularSideVector * currentPositionOffsetFactor);
+                individualSpawnPoint.z = -1f; // Safeguard Z depth sorting layer tracks
+
+                float rad = targetFinalAngle * Mathf.Deg2Rad;
+                Vector2 individualProjVectorDir = new Vector2(Mathf.Cos(rad), Mathf.Sin(rad)).normalized;
+
+                GameObject projectileInstance = null;
+
+                if (musouProjectilePrefab != null)
+                {
+                    try
+                    {
+                        projectileInstance = Instantiate(musouProjectilePrefab, individualSpawnPoint, targetRotation);
+                    }
+                    catch (System.Exception ex)
+                    {
+                        Debug.LogError($"[PREFAB RECOVERY FAILURE]: {ex.Message}");
+                        projectileInstance = null;
+                    }
+                }
+
+                // Unbreakable Automated Runtime Fallback generation layer
+                if (projectileInstance == null)
+                {
+                    projectileInstance = new GameObject("Musou_Runtime_Arrow_Testing");
+                    projectileInstance.transform.position = individualSpawnPoint;
+                    projectileInstance.transform.rotation = targetRotation;
+
+                    SpriteRenderer sr = projectileInstance.AddComponent<SpriteRenderer>();
+                    sr.color = Color.cyan;
+                    sr.sortingLayerName = "Foreground";
+                    sr.sortingOrder = 20;
+
+                    sr.sprite = Canvas.GetDefaultCanvasMaterial() != null ? Texture2D.whiteTexture != null ? Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, 4, 4), new Vector2(0.5f, 0.5f)) : null : null;
+
+                    projectileInstance.AddComponent<BoxCollider2D>().isTrigger = true;
+                    projectileInstance.AddComponent<Rigidbody2D>().gravityScale = 0f;
+
+                    MusouProjectile mProj = projectileInstance.AddComponent<MusouProjectile>();
+                    mProj.damage = 15f;
+                    mProj.knockbackForce = 1.2f;
+                    mProj.lifetime = 3.0f;
+                }
+
+                Rigidbody2D projRb = projectileInstance.GetComponent<Rigidbody2D>();
+                if (projRb != null)
+                {
+                    projRb.bodyType = RigidbodyType2D.Kinematic;
+                    projRb.linearVelocity = individualProjVectorDir * musouProjectileSpeed;
+                    projRb.linearVelocity = individualProjVectorDir * musouProjectileSpeed;
+                    projRb.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
+                }
+            }
+
+            if (SoundManager.Instance != null && attackSoundClips != null && attackSoundClips.Count > 0)
+            {
+                int randomIndex = Random.Range(0, attackSoundClips.Count);
+                AudioClip chosenClip = attackSoundClips[randomIndex];
+                if (chosenClip != null) SoundManager.Instance.PlaySFX(chosenClip, 0.7f, Random.Range(-0.05f, 0.05f));
+            }
+
+            return; // MASTER PROJECTILE BYPASS
+        }
+
+        bool isAOEBlast = isExecutingMusouSpecial ? musouIsAOE : IsCurrentAttackConfiguredAsAOE(effectiveState);
+        float currentRange = isAOEBlast ? GetCustomAOEHitboxRadius(effectiveState, attackRange) : attackRange;
+
+        // Debug check to verify in the Console that your Charge AOE radius is being used
+        if (effectiveState >= ComboState.Charge1)
+        {
+            Debug.Log($"<color=yellow>[CHARGE HIT CHECK]:</color> State: {effectiveState} | IsAOE: {isAOEBlast} | Radius Used: {currentRange}");
+        }
+
+        bool isFinisher = (effectiveState == ComboState.Attack5);
+        float damage = scaledDamage;
+        float knockbackForce = 0.5f;
+
+        if (isExecutingMusouSpecial)
+        {
+            knockbackForce = 1.2f;
+        }
+        else if (isFinisher)
+        {
             knockbackForce = 1.5f;
         }
 
+
         LayerMask enemyLayer = LayerMask.GetMask("Enemy");
 
-        Vector2 attackDir = (playerController != null) ? playerController.lastLookDir : Vector2.down;
-        Vector2 attackPos = (Vector2)transform.position + attackDir * 1.0f;
+        // Resolve structural direction tracking for close range calculations
+        Vector2 attackDir = Vector2.right;
+        if (playerController != null && playerController.lastLookDir != Vector2.zero)
+        {
+            attackDir = playerController.lastLookDir.normalized;
+        }
+        else
+        {
+            attackDir = (transform.localScale.x > 0f) ? Vector2.right : Vector2.left;
+        }
 
-        Collider2D[] hits = Physics2D.OverlapCircleAll(attackPos, currentRange, enemyLayer);
+        Vector2 attackPos = (Vector2)transform.position;
+        if (!isAOEBlast)
+        {
+            attackPos += attackDir * 1.0f;
+        }
+
+        // 4. HIGH-DENSITY PHYSICS SWEEP (INCLUDES TRIGGERS & CHILD HITBOXES):
+        Collider2D[] highDensityBuffer = new Collider2D[250];
+        ContactFilter2D combatLayerFilter = new ContactFilter2D().NoFilter();
+        combatLayerFilter.SetLayerMask(enemyLayer);
+        combatLayerFilter.useLayerMask = true;
+        combatLayerFilter.useTriggers = true;
+
+        int totalCollidersFound = Physics2D.OverlapCircle(attackPos, currentRange, combatLayerFilter, highDensityBuffer);
 
         List<MonoBehaviour> victimsThisFrame = new List<MonoBehaviour>();
+        HashSet<Health> damagedEnemiesThisSwing = new HashSet<Health>();
         int hitSuccessCount = 0;
 
-        foreach (Collider2D enemy in hits)
+        for (int i = 0; i < totalCollidersFound; i++)
         {
+            Collider2D enemy = highDensityBuffer[i];
             if (enemy == null || enemy.gameObject == this.gameObject) continue;
 
-            Health enemyHealth = enemy.GetComponent<Health>();
-            if (enemyHealth == null) enemyHealth = enemy.GetComponentInChildren<Health>();
+            // Check self, children, AND parent so child Hitbox colliders always find the enemy's Health script
+            Health enemyHealth = enemy.GetComponent<Health>()
+                ?? enemy.GetComponentInChildren<Health>()
+                ?? enemy.GetComponentInParent<Health>();
 
-            if (enemyHealth == null) continue;
-            if (enemyHealth.currentHealth <= 0) continue;
+            if (enemyHealth == null || damagedEnemiesThisSwing.Contains(enemyHealth)) continue;
+            damagedEnemiesThisSwing.Add(enemyHealth);
 
-            Vector2 dir = (enemy.transform.position - transform.position).normalized;
+            bool isTargetAlreadyDead = enemyHealth.currentHealth <= 0;
+
+            Vector2 dir = ((Vector2)enemyHealth.transform.position - (Vector2)transform.position).normalized;
             Vector2 resultingForce = dir * knockbackForce;
 
-            if (!isFinisher)
+            if (!isAOEBlast && !isFinisher)
             {
-                Vector2 pullVector = (attackPos - (Vector2)enemy.transform.position).normalized;
+                Vector2 pullVector = (attackPos - (Vector2)enemyHealth.transform.position).normalized;
                 resultingForce = (dir + pullVector * 0.8f).normalized * knockbackForce;
             }
 
-            enemyHealth.TakeDamage(damage, transform.position, resultingForce, myNativeAnimator, rb);
-            hitSuccessCount++;
-            victimsThisFrame.Add(enemyHealth);
+            try
+            {
+                if (!isTargetAlreadyDead)
+                {
+                    enemyHealth.TakeDamage(damage, transform.position, resultingForce, myNativeAnimator, rb);
+                    hitSuccessCount++;
+                    victimsThisFrame.Add(enemyHealth);
+                }
+            }
+            catch (System.Exception combatException)
+            {
+                Debug.LogWarning($"[SWAP SHIELD]: Intercepted an error inside enemy TakeDamage. Error: {combatException.Message}");
+                if (!isTargetAlreadyDead)
+                {
+                    hitSuccessCount++;
+                    victimsThisFrame.Add(enemyHealth);
+                }
+            }
 
-    
             if (SoundManager.Instance != null)
             {
                 if (attackSoundClips != null && attackSoundClips.Count > 0)
                 {
                     int randomIndex = Random.Range(0, attackSoundClips.Count);
                     AudioClip chosenClip = attackSoundClips[randomIndex];
-
-                    if (chosenClip != null)
-                    {
-                        float randomPitchVariance = Random.Range(-0.05f, 0.05f);
-                        
-                        Debug.Log($"<color=cyan>[PLAYER AUDIO] Striking target. Randomly selected asset: '{chosenClip.name}' from index {randomIndex}. Sending to SoundManager.</color>");
-                        SoundManager.Instance.PlaySFX(chosenClip, 0.7f, randomPitchVariance);
-                    }
+                    if (chosenClip != null) SoundManager.Instance.PlaySFX(chosenClip, 0.7f, Random.Range(-0.05f, 0.05f));
                 }
                 else if (defaultHitImpactClip != null)
                 {
-                    Debug.Log($"<color=cyan>[PLAYER AUDIO] Striking target. List empty, falling back to default asset: '{defaultHitImpactClip.name}'. Sending to SoundManager.</color>");
                     SoundManager.Instance.PlaySFX(defaultHitImpactClip, 0.7f, 0.02f);
                 }
-                else
-                {
-                    Debug.LogWarning("[PLAYER AUDIO] Target hit, but both attackSoundClips and defaultHitImpactClip are unassigned in the Inspector!");
-                }
             }
+        }    
 
-            if (HitParticleManager.Instance != null)
-            {
-                Vector2 sparkPos = Vector2.Lerp(enemy.transform.position, transform.position, 0.2f);
-                HitParticleManager.Instance.SpawnHitSpark(sparkPos, isFinisher, attackDir);
-            }
-        }
-
+        // Process freeze-frame hitstop mechanics on successful connections
         if (victimsThisFrame.Count > 0 && HitLagManager.Instance != null)
         {
-            float hitStopDuration = isFinisher ?
-                HitLagManager.Instance.heavyHitLagDuration :
-                HitLagManager.Instance.standardHitLagDuration;
-
-            Vector2 combinedStructuralKnockback = attackDir * (isFinisher ? 14f : 5f);
-
-            HitLagManager.Instance.TriggerBasaraHitLag(
-                myNativeAnimator,
-                rb,
-                victimsThisFrame,
-                hitStopDuration,
-                combinedStructuralKnockback
-            );
-        }
-
-        if (victimsThisFrame.Count > 0)
-        {
-            if (ComboCounter.Instance != null)
+            bool useHeavyFreeze = isFinisher || isExecutingMusouSpecial;
+           
+float hitStopDuration = useHeavyFreeze ? HitLagManager.Instance.heavyHitLagDuration : HitLagManager.Instance.standardHitLagDuration;
+            Vector2 combinedStructuralKnockback = attackDir * (useHeavyFreeze ? 14f : 5f);
+            if (myNativeAnimator != null)
             {
-                ComboCounter.Instance.AddHit(victimsThisFrame.Count);
+                HitLagManager.Instance.TriggerBasaraHitLag(myNativeAnimator, rb, victimsThisFrame, hitStopDuration, combinedStructuralKnockback);
             }
         }
-
+        if (victimsThisFrame.Count > 0 && ComboCounter.Instance != null)
+        {
+            ComboCounter.Instance.AddHit(victimsThisFrame.Count);
+        }
         if (hitSuccessCount > 0)
         {
             float totalEnergyEarned = hitSuccessCount * 1.5f;
             GainMusouEnergy(totalEnergyEarned);
         }
     }
-
     private System.Collections.IEnumerator DelayedHitScanRoutine(ComboState attackSnapshot, bool isHeavyAttack)
     {
-        // Wait for weapon swing frames to travel outwards cleanly
-        yield return new WaitForSeconds(0.05f);
-
-        if (isHeavyAttack)
+        // =========================================================================
+        // 🟢 MUSOU FLURRY DELAY GATE:
+        // =========================================================================
+        if (isExecutingMusouSpecial)
         {
-            yield return new WaitForSeconds(0.04f);
+           
+            yield return new WaitForSeconds(0.12f);
+
+            
+            yield break; // Exit out of the coroutine safely
+        }
+        else if (isHeavyAttack)
+        {
+            yield return new WaitForSeconds(0.24f);
+        }
+        else
+        {
+            yield return new WaitForSeconds(0.14f);
         }
 
-        // 🟢 PASS SNAPSHOT: Forward the locked attack state step down to the area scan math!
+        // Standard baseline light/charge combo tracks fall through here smoothly
         CheckForHitWithSnapshot(attackSnapshot);
-    }
-
-    private float GetCustomAOEHitboxRadius(ComboState attackSnapshot, float fallbackBaselineRadius)
-    {
-        switch (attackSnapshot)
-        {
-            case ComboState.Charge1: return charge1AOERadius;
-            case ComboState.Charge2: return charge2AOERadius;
-            case ComboState.Charge3: return charge3AOERadius;
-            case ComboState.Charge4: return charge4AOERadius;
-            case ComboState.Charge5: return charge5AOERadius;
-            case ComboState.Attack5: return fallbackBaselineRadius * finisherRangeMultiplier;
-            default: return fallbackBaselineRadius;
-        }
     }
 
     public void CheckForHitWithSnapshot(ComboState attackSnapshot)
@@ -1122,57 +1369,48 @@ private bool HasAnimatorParameter(Animator animatorComponent, string paramName)
         }
     }
 
-    private void OnDrawGizmosSelected()
+    // 🟢 CHANGED: Swapped to OnDrawGizmos so the radius circles are ALWAYS visible in the Scene view!
+    private void OnDrawGizmos()
     {
-        if (playerController == null) return;
+        // EDITOR AUTOMATIC REFERENCING:
+        // If the game isn't running, pull the component dynamically so the editor doesn't crash
+        if (playerController == null)
+        {
+            playerController = GetComponent<PlayerController>() ?? GetComponentInParent<PlayerController>();
+        }
+
+        // Baseline fallback heading vector if the game isn't currently active
+        Vector2 attackDir = Vector2.right;
+        if (playerController != null && playerController.lastLookDir != Vector2.zero)
+        {
+            attackDir = playerController.lastLookDir.normalized;
+        }
+        else
+        {
+            attackDir = (transform.localScale.x > 0) ? Vector2.right : Vector2.left;
+        }
+
+        // 1. Draw your primary attack range sphere wireframe
         Gizmos.color = Color.red;
-
-        Vector2 attackDir = playerController.lastLookDir != Vector2.zero ? playerController.lastLookDir.normalized : Vector2.right;
         Vector2 attackPos = (Vector2)transform.position;
-
         bool isAOEBlast = IsCurrentAttackConfiguredAsAOE(currentComboState);
 
         if (!isAOEBlast)
         {
-            attackPos += attackDir * 1.0f;
+            attackPos += attackDir * 1.0f; // Push small forward attacks into the enemy pack
         }
 
-        // 🟢 UPDATED: Force editor wireframe to pull the exact configured radius metrics
+        // If the game isn't active, default to using 'attackRange' directly as a preview baseline
         float finalRange = isAOEBlast ? GetCustomAOEHitboxRadius(currentComboState, attackRange) : attackRange;
-
         Gizmos.DrawWireSphere(attackPos, finalRange);
-    }
 
-    // 🔥 RE-ALIGN FLUID FLASH COROUTINE:
-    private System.Collections.IEnumerator FlashBarRoutineCo()
-    {
-        if (musouFillImage == null) yield break;
-
-        // (Flag is already forced to true from the property block override above)
-        float halfDuration = maxFlashTotalDuration * 0.5f;
-        float elapsed = 0f;
-
-        // 1. Smoothly transition up to your custom color choice
-        while (elapsed < halfDuration)
+        // 2. 🔥 THE PERMANENT MUSOU PREVIEW AURERING:
+        // This draws a faint, semi-transparent golden circle around your player character model at all times!
+        if (musouIsAOE)
         {
-            elapsed += Time.unscaledDeltaTime;
-            musouFillImage.color = Color.Lerp(Color.yellow, maxFlashTargetColor, elapsed / halfDuration);
-            yield return null;
+            Gizmos.color = new Color(1f, 0.85f, 0f, 0.5f); // Solid Golden Musou Aura
+            Gizmos.DrawWireSphere((Vector2)transform.position, musouAOERadius);
         }
-
-        elapsed = 0f;
-
-        // 2. Smoothly scale back down to standard yellow
-        while (elapsed < halfDuration)
-        {
-            elapsed += Time.unscaledDeltaTime;
-            musouFillImage.color = Color.Lerp(maxFlashTargetColor, Color.yellow, elapsed / halfDuration);
-            yield return null;
-        }
-
-        // Release the hard-lock state
-        isCurrentlyFlashingBar = false;
-        UpdateMusouUI(); // Safely return the baseline color mix
     }
 
     private void ProcessLowHealthPassiveGain()
@@ -1274,7 +1512,10 @@ private bool HasAnimatorParameter(Animator animatorComponent, string paramName)
 
     private bool IsCurrentAttackConfiguredAsAOE(ComboState attackSnapshot)
     {
-        // Attack 5 is your primary natural light-combo finisher, so it always sweeps
+        // 🟢 MUSOU AOE GATELINE:
+        // Force the check true if the player is executing an ultimate and has checked the box!
+        if (isExecutingMusouSpecial) return musouIsAOE;
+
         if (attackSnapshot == ComboState.Attack5) return true;
 
         switch (attackSnapshot)
@@ -1283,9 +1524,186 @@ private bool HasAnimatorParameter(Animator animatorComponent, string paramName)
             case ComboState.Charge2: return charge2IsAOE;
             case ComboState.Charge3: return charge3IsAOE;
             case ComboState.Charge4: return charge4IsAOE;
-            case ComboState.Charge5: return charge5IsAOE;
-            default: return false; // Standard Light Attacks 1-4 remain focused cuts
+            default: return false;
         }
     }
+
+    private float GetCustomAOEHitboxRadius(ComboState attackSnapshot, float fallbackBaselineRadius)
+    {
+        // =========================================================================
+        // 🟢 ABSOLUTE RADIUS ENFORCEMENT GATEWAY:
+        // =========================================================================
+        // If the ultimate state flag is active, immediately return your custom 
+        // large slider bounds, completely ignoring lower state snapshot variations!
+        if (isExecutingMusouSpecial)
+        {
+            return musouAOERadius;
+        }
+
+        switch (attackSnapshot)
+        {
+            case ComboState.Charge1: return charge1AOERadius;
+            case ComboState.Charge2: return charge2AOERadius;
+            case ComboState.Charge3: return charge3AOERadius;
+            case ComboState.Charge4: return charge4AOERadius;
+            case ComboState.Attack5: return fallbackBaselineRadius * finisherRangeMultiplier;
+            default: return fallbackBaselineRadius;
+        }
+    }
+
+    private bool ShouldFireProjectileForCurrentAttack()
+    {
+        if (isExecutingMusouSpecial) return musouIsProjectile;
+
+        ComboState effectiveState = (currentComboState != ComboState.None) ? currentComboState : activeStrikeSnapshot;
+
+        bool shouldFire = false;
+        switch (effectiveState)
+        {
+            case ComboState.Charge1: shouldFire = charge1IsProjectile; break;
+            case ComboState.Charge2: shouldFire = charge2IsProjectile; break;
+            case ComboState.Charge3: shouldFire = charge3IsProjectile; break;
+            case ComboState.Charge4: shouldFire = charge4IsProjectile; break;
+        }
+
+        if (effectiveState >= ComboState.Charge3)
+        {
+            Debug.Log($"<color=magenta>[CHARGE PROJECTILE CHECK]:</color> State={effectiveState} | ShouldFire={shouldFire} | Prefab={(chargeProjectilePrefab != null ? chargeProjectilePrefab.name : (musouProjectilePrefab != null ? musouProjectilePrefab.name : "NONE"))}");
+        }
+
+        return shouldFire;
+    }
+
+
+    private void FireProjectileVolley(GameObject prefabToSpawn, int count, float arcAngle, float separation, float speed, float damageValue, float knockbackValue)
+    {
+        Vector2 baselineLookDir = (playerController != null && playerController.lastLookDir != Vector2.zero)
+            ? playerController.lastLookDir.normalized
+            : ((transform.localScale.x > 0f) ? Vector2.right : Vector2.left);
+
+        Vector3 baseFirePos = (Vector3)transform.position + (Vector3.up * 0.5f) + ((Vector3)baselineLookDir * 0.5f);
+        Vector3 perpendicularSideVector = new Vector3(-baselineLookDir.y, baselineLookDir.x, 0f).normalized;
+
+        float baseCenterAngle = Mathf.Atan2(baselineLookDir.y, baselineLookDir.x) * Mathf.Rad2Deg;
+        int totalShots = Mathf.Max(1, count);
+
+        for (int i = 0; i < totalShots; i++)
+        {
+            float currentModifierAngle = 0f;
+            float currentPositionOffsetFactor = 0f;
+
+            if (totalShots > 1)
+            {
+                float fractionFactor = (float)i / (totalShots - 1);
+                currentModifierAngle = (fractionFactor * arcAngle) - (arcAngle * 0.5f);
+                currentPositionOffsetFactor = (fractionFactor * (totalShots - 1) * separation) - (((totalShots - 1) * separation) * 0.5f);
+            }
+
+            float targetFinalAngle = baseCenterAngle + currentModifierAngle;
+            Quaternion targetRotation = Quaternion.Euler(0, 0, targetFinalAngle);
+
+            Vector3 individualSpawnPoint = baseFirePos + (perpendicularSideVector * currentPositionOffsetFactor);
+            individualSpawnPoint.z = -1f;
+
+            float rad = targetFinalAngle * Mathf.Deg2Rad;
+            Vector2 individualProjVectorDir = new Vector2(Mathf.Cos(rad), Mathf.Sin(rad)).normalized;
+
+            GameObject projectileInstance = null;
+            if (prefabToSpawn != null)
+            {
+                projectileInstance = Instantiate(prefabToSpawn, individualSpawnPoint, targetRotation);
+            }
+
+            if (projectileInstance == null)
+            {
+                projectileInstance = new GameObject("Runtime_Projectile_Fallback");
+                projectileInstance.transform.position = individualSpawnPoint;
+                projectileInstance.transform.rotation = targetRotation;
+
+                SpriteRenderer sr = projectileInstance.AddComponent<SpriteRenderer>();
+                sr.color = Color.cyan;
+                sr.sortingLayerName = "Foreground";
+                sr.sortingOrder = 20;
+                sr.sprite = Texture2D.whiteTexture != null ? Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, 4, 4), new Vector2(0.5f, 0.5f)) : null;
+
+                projectileInstance.AddComponent<BoxCollider2D>().isTrigger = true;
+                projectileInstance.AddComponent<Rigidbody2D>().gravityScale = 0f;
+            }
+
+            // Apply custom damage & knockback stats to the spawned projectile
+            MusouProjectile mProj = projectileInstance.GetComponent<MusouProjectile>();
+            if (mProj == null) mProj = projectileInstance.AddComponent<MusouProjectile>();
+            mProj.damage = damageValue;
+            mProj.knockbackForce = knockbackValue;
+
+            Rigidbody2D projRb = projectileInstance.GetComponent<Rigidbody2D>();
+            if (projRb != null)
+            {
+                projRb.bodyType = RigidbodyType2D.Kinematic;
+
+                projRb.linearVelocity = individualProjVectorDir * speed;
+                projRb.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
+            }
+        }
+
+        if (SoundManager.Instance != null && attackSoundClips != null && attackSoundClips.Count > 0)
+        {
+            int randomIndex = Random.Range(0, attackSoundClips.Count);
+            AudioClip chosenClip = attackSoundClips[randomIndex];
+            if (chosenClip != null) SoundManager.Instance.PlaySFX(chosenClip, 0.7f, Random.Range(-0.05f, 0.05f));
+        }
+    }
+
+    private float CalculateAttackDamage(ComboState state)
+    {
+        // Base scaling: 100 Attack Power = 10 base damage (250 Attack Power = 25 base damage)
+        float baseStrikeDamage = currentAttackPower * 0.10f;
+
+        if (isExecutingMusouSpecial)
+        {
+            return baseStrikeDamage * 1.5f; // 150% power for Musou hits (15 dmg at 100 Atk)
+        }
+
+        switch (state)
+        {
+            case ComboState.Attack1:
+            case ComboState.Attack2:
+                return baseStrikeDamage * 1.0f; // 100% power (10 dmg at 100 Atk)
+            case ComboState.Attack3:
+            case ComboState.Attack4:
+                return baseStrikeDamage * 1.15f; // 115% power
+            case ComboState.Attack5:
+                return baseStrikeDamage * 1.35f; // 135% power for Combo Finisher
+            case ComboState.Charge1:
+                return baseStrikeDamage * 1.25f; // 125% power
+            case ComboState.Charge2:
+                return baseStrikeDamage * 1.4f;  // 140% power
+            case ComboState.Charge3:
+                return baseStrikeDamage * 1.6f;  // 160% power
+            case ComboState.Charge4:
+                return baseStrikeDamage * 1.8f;  // 180% power
+            case ComboState.Charge5:
+                return baseStrikeDamage * 2.0f;  // 200% power for heavy Charge 5
+            default:
+                return baseStrikeDamage;
+        }
+    }
+
+    // Add inside PlayerCombo.cs:
+    public void PermanentAttackUpgrade(float boostAmount, float maxAttackCap = 250f)
+    {
+        if (selectedCharacterProfile != null)
+        {
+            selectedCharacterProfile.permanentAttackBonus = Mathf.Min(selectedCharacterProfile.permanentAttackBonus + boostAmount, maxAttackCap);
+            currentAttackPower = selectedCharacterProfile.attackPower;
+        }
+        else
+        {
+            currentAttackPower = Mathf.Min(currentAttackPower + boostAmount, maxAttackCap);
+        }
+
+        Debug.Log($"<color=#FF4500>[ATTACK UP]:</color> Attack Power increased to {currentAttackPower}!");
+    }
+
 
 }
