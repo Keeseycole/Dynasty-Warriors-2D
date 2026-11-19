@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ed5f74376c0ca940a23a090d03c89e0, type: 3}
+  m_Name: Swordsman
+  m_EditorClassIdentifier: Assembly-CSharp::CharacterData
+  characterName: Swordsman
+  characterTitle: 
+  animatorController: {fileID: 9100000, guid: df1a9d39e2fa3b34790ad1b66dbd6344, type: 2}
+  gridIcon: {fileID: 7601281716292875821, guid: f6cbf550cfbbfc845a2608020fab4d0e, type: 3}
+  massivePreview: {fileID: -6002489278228612479, guid: a3c5d96952bdef449a5bf8a9999760df, type: 3}
+  baseAttackPower: 102
+  baseDefensePower: 100
+  baseMaxHealth: 95
+  baseMaxMusou: 115
+  uniqueAttackRadius: 1.55
+  moveSpeed: 5
+  permanentHealthBonus: 0
+  permanentAttackBonus: 0
+  permanentDefenseBonus: 0
+  permanentMusouBonus: 0
+  isMusouRangedUnit: 0
+  musouProjectileAssetPrefab: {fileID: 0}
+  musouProjectileCount: 3
+  musouSpreadArcAngle: 30
+  musouSpawnSeparation: 0.25
+  projectileMovementSpeedScalar: 12
+  charge1IsProjectile: 0
+  charge2IsProjectile: 0
+  charge3IsProjectile: 0
+  charge4IsProjectile: 0
+  charge5IsProjectile: 0
+  chargeProjectileAssetPrefab: {fileID: 0}
+  chargeProjectileCount: 3
+  chargeSpreadArcAngle: 25
+  chargeSpawnSeparation: 0.25
+  chargeProjectileSpeed: 12
