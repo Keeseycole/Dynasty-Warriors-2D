@@ -34,6 +34,9 @@ public class PlayerController : MonoBehaviour
     public float playerKnockbackForce = 6f;
     [SerializeField] private LayerMask enemyFactionLayers;
 
+    // 1. Add this field at the top of PlayerController.cs:
+    private string lastLoggedPlayerDebug = "";
+
 
     [HideInInspector] PlayerCombo playerCombo;
     public void ApplyDamageToTarget()
@@ -124,33 +127,35 @@ public class PlayerController : MonoBehaviour
     }
     private void Update()
     {
+
+
         if (anim == null) anim = GetComponentInChildren<Animator>();
         if (rb == null) rb = GetComponent<Rigidbody2D>();
+        if (playerCombo == null) playerCombo = GetComponent<PlayerCombo>() ?? GetComponentInChildren<PlayerCombo>();
 
-        // Gather manual running input keys
         moveInput.x = Input.GetAxisRaw("Horizontal");
         moveInput.y = Input.GetAxisRaw("Vertical");
         bool isPlayerTryingToMove = moveInput.sqrMagnitude > 0.0001f;
 
-        // 🔥 THE AUTOMATED INPUT UNLOCKER:
-        // If you are pushing your directional movement keys, double-check your combo script status.
-        // If the combo script says it is done attacking, forcefully drop the attack lock!
-        PlayerCombo combo = GetComponent<PlayerCombo>();
-        if (combo == null) combo = GetComponentInChildren<PlayerCombo>();
-
-        if (combo != null && !combo.isAttacking && isPlayerTryingToMove)
-        {
-            currentState = PlayerState.idle;
-        }
-
         if (currentState == PlayerState.stagger) return;
 
-        if (currentState == PlayerState.attack)
+        
+
+        // Inside PlayerController.Update():
+        bool activelyAttacking = (playerCombo != null && playerCombo.isAttacking && playerCombo.currentComboState != ComboState.None);
+
+        if (activelyAttacking)
         {
-            moveInput = Vector2.zero; // Freeze drift while swinging
+            currentState = PlayerState.attack;
+            moveInput = Vector2.zero;
         }
         else
         {
+            if (playerCombo != null && playerCombo.isAttacking)
+            {
+                playerCombo.isAttacking = false;
+            }
+
             if (isPlayerTryingToMove)
             {
                 moveInput = moveInput.normalized;
@@ -162,21 +167,50 @@ public class PlayerController : MonoBehaviour
             }
         }
 
+
+        // 2. Add this block at the bottom of Update() right before AnimateChar():
+        bool comboAttacking = (playerCombo != null && playerCombo.isAttacking);
+        string comboStateName = (playerCombo != null) ? playerCombo.currentComboState.ToString() : "NoComboScript";
+        string rbTypeName = (rb != null) ? $"{rb.bodyType} (Simulated:{rb.simulated})" : "NoRB";
+
+        string currentDebugStatus = $"State: {currentState} | Combo.isAttacking: {comboAttacking} | ComboState: {comboStateName} | RB: {rbTypeName}";
+
+        if (currentDebugStatus != lastLoggedPlayerDebug)
+        {
+            lastLoggedPlayerDebug = currentDebugStatus;
+            //Debug.Log($"<color=yellow>[PLAYER STATE]:</color> {currentDebugStatus}");
+        }
+
         AnimateChar();
     }
+
     private void FixedUpdate()
     {
+
+        // Inside PlayerController.FixedUpdate() right before the early return:
+        if (currentState == PlayerState.attack || (playerCombo != null && playerCombo.isAttacking))
+        {
+          
+            return;
+        }
+
         if (rb != null)
         {
-     
             if (currentState == PlayerState.attack || (playerCombo != null && playerCombo.isAttacking))
             {
+
                 return;
             }
 
             if (currentState == PlayerState.walk)
             {
+                // Force-clear any leftover freeze constraints from hitlag or attack lunges
+                rb.bodyType = RigidbodyType2D.Dynamic;
+                rb.constraints = RigidbodyConstraints2D.FreezeRotation;
+                rb.linearDamping = 0f;
+
                 rb.linearVelocity = moveInput * moveSpeed;
+
             }
             else if (currentState == PlayerState.idle)
             {
@@ -184,6 +218,7 @@ public class PlayerController : MonoBehaviour
             }
         }
     }
+
     private void AnimateChar()
     {
         bool isMoving = moveInput.sqrMagnitude > 0.0001f;

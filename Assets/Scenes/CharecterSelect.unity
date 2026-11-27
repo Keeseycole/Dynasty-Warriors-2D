@@ -2304,7 +2304,7 @@ MonoBehaviour:
   healthValueText: {fileID: 1676772645}
   musouValueText: {fileID: 824891243}
   activeCursorHighlight: {fileID: 0}
-  battleSceneName: ChangShe
+  battleSceneName: HuLaoGate
 --- !u!1 &1344579770
 GameObject:
   m_ObjectHideFlags: 0

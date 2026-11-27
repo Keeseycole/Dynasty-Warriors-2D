@@ -159,6 +159,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: db88c64a6c2093c4c85bcfc203206d9f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerCombo
+  currentAttackPower: 100
+  debugOverrideAttackPower: 0
   myNativeAnimator: {fileID: 9176585271907380788}
   currentComboState: 0
   isAttacking: 0
@@ -176,6 +178,7 @@ MonoBehaviour:
   musouBarSlider: {fileID: 0}
   _currentMusouEnergy: 0
   musouSpecialDuration: 2.5
+  isExecutingMusouSpecial: 0
   musouFillImage: {fileID: 0}
   selectedCharacterProfile: {fileID: 0}
   maxFlashTargetColor: {r: 1, g: 1, b: 1, a: 1}
@@ -203,7 +206,8 @@ MonoBehaviour:
   charge2IsAOE: 0
   charge3IsAOE: 0
   charge4IsAOE: 1
-  charge5IsAOE: 0
+  musouIsAOE: 0
+  musouAOERadius: 6
   lightAttackDamage: 10
   lightAttackKnockback: 0.5
   heavyFinisherDamageMultiplier: 2.5
@@ -212,7 +216,23 @@ MonoBehaviour:
   charge2AOERadius: 3
   charge3AOERadius: 2.5
   charge4AOERadius: 5
-  charge5AOERadius: 5.5
+  charge1IsProjectile: 0
+  charge2IsProjectile: 0
+  charge3IsProjectile: 0
+  charge4IsProjectile: 0
+  chargeProjectilePrefab: {fileID: 0}
+  chargeProjectileCount: 3
+  chargeSpreadArcAngle: 25
+  chargeSpawnSeparation: 0.25
+  chargeProjectileSpeed: 12
+  useNativeAnimationTiming: 1
+  musouIsProjectile: 0
+  musouProjectilePrefab: {fileID: 0}
+  musouProjectileSpeed: 12
+  debugForceTestingProjectile: 0
+  musouProjectileCount: 3
+  musouSpreadArcAngle: 30
+  musouSpawnPositionSeparation: 0.25
 --- !u!114 &1748390047372491012
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -233,6 +253,7 @@ MonoBehaviour:
   healthyBarColor: {r: 0, g: 0.8878503, b: 1, a: 1}
   criticalBarColor: {r: 0.9716981, g: 0.05958529, b: 0.05958529, a: 1}
   criticalHealthThreshold: 0.2
+  defensePower: 100
 --- !u!114 &2890964482448441542
 MonoBehaviour:
   m_ObjectHideFlags: 0

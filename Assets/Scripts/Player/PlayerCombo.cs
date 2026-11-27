@@ -355,27 +355,47 @@ public class PlayerCombo : MonoBehaviour
         }
     }
 
+    private float hitstopFreezeStartTime = -1f;
+
     void Update()
     {
-
-
         TrackMusouSpecialInput();
-
-        // 🔥 THE PASSIVE EMERGENCY CRITICAL REGEN FILL:
         ProcessLowHealthPassiveGain();
 
         if (isExecutingMusouSpecial) return;
 
-    
+        // 1. HITSTOP SPEED FAILSAFE: Prevent HitLagManager from leaving myNativeAnimator.speed stuck at 0f!
         if (myNativeAnimator != null && myNativeAnimator.speed == 0f)
         {
-            if (rb != null) rb.linearVelocity = Vector2.zero;
-            return;
+            if (hitstopFreezeStartTime < 0f) hitstopFreezeStartTime = Time.time;
+
+            // If hitstop lasts longer than 0.25s, force restore animator speed so combo resets can run!
+            if (Time.time - hitstopFreezeStartTime > 0.25f)
+            {
+                myNativeAnimator.speed = 1f;
+                hitstopFreezeStartTime = -1f;
+            }
+            else
+            {
+                if (rb != null) rb.linearVelocity = Vector2.zero;
+                return;
+            }
+        }
+        else
+        {
+            hitstopFreezeStartTime = -1f;
         }
 
         ComboAttacks();
         ResetComboState();
+
+        // 2. MOVEMENT UNLOCK FAILSAFE: Guarantee isAttacking clears when the combo timer finishes
+        if (isAttacking && currentComboTimer <= 0f)
+        {
+            FinishAttack();
+        }
     }
+
 
     public void InitializeCharacterRange(float customRangeData)
     {
@@ -591,21 +611,17 @@ public class PlayerCombo : MonoBehaviour
     }
     public void ResetComboState()
     {
-        if (isAttacking)
-            currentComboTimer -= Time.deltaTime;
+        if (!isAttacking) return; // 🟢 CRITICAL FIX: Stop FinishAttack() from running every frame when not attacking!
 
-        // ========================================================================
-        // 🟩 SYNCHRONIZED CHARGE RECOVERY CONTROLLER:
-        // Checks to ensure the microsecond grace window has safely cleared before 
-        // allowing your safety clock to trigger FinishAttack() and flush parameters!
-        // ========================================================================
+        currentComboTimer -= Time.deltaTime;
+
         if (currentComboState >= ComboState.Charge1)
         {
             if (Time.time >= comboFinisherSafetyGraceWindow && Time.time >= safetyUnlockTime)
             {
                 FinishAttack();
             }
-            return; // Protection block shields your finishers from lower timeout wipes!
+            return;
         }
         else
         {
@@ -629,7 +645,8 @@ public class PlayerCombo : MonoBehaviour
         }
     }
 
-private bool HasAnimatorParameter(Animator animatorComponent, string paramName)
+
+    private bool HasAnimatorParameter(Animator animatorComponent, string paramName)
     {
         foreach (AnimatorControllerParameter param in animatorComponent.parameters)
         {
@@ -646,6 +663,10 @@ private bool HasAnimatorParameter(Animator animatorComponent, string paramName)
 
     public void FinishAttack()
     {
+        // At the top of PlayerCombo.FinishAttack():
+        Debug.Log("<color=lime>[FINISH ATTACK]:</color> Attack ended, unlocking movement!");
+
+
         //isAnimationLocked = false;
         isAttacking = false;
         inputQueuedForNextAttack = false;
@@ -671,6 +692,8 @@ private bool HasAnimatorParameter(Animator animatorComponent, string paramName)
                 myNativeAnimator.SetBool(allComboParams[i], false);
             }
         }
+
+    
     }
 
     public void UnlockComboWindow()
