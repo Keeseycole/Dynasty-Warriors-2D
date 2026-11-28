@@ -176,7 +176,7 @@ MonoBehaviour:
   attackClipDuration: 0.35
   postAttackPauseWindow: 0.15
   musouBarSlider: {fileID: 0}
-  _currentMusouEnergy: 0
+  _currentMusouEnergy: 100
   musouSpecialDuration: 2.5
   isExecutingMusouSpecial: 0
   musouFillImage: {fileID: 0}
@@ -504,7 +504,7 @@ Camera:
   m_Depth: -1
   m_CullingMask:
     serializedVersion: 2
-    m_Bits: 32225
+    m_Bits: 26065
   m_RenderingPath: -1
   m_TargetTexture: {fileID: 0}
   m_TargetDisplay: 0

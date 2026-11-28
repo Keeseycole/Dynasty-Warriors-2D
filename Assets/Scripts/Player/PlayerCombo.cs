@@ -928,14 +928,14 @@ public class PlayerCombo : MonoBehaviour
 
         UpdateMusouUI();
     }
+    private Coroutine flashBarRoutine;
+
     public float currentMusouEnergy
     {
-       get => _currentMusouEnergy;
+        get => _currentMusouEnergy;
         set
         {
-            // 🌟 CHANGED: Lowers the absolute minimum filter down to 10f 
-            // so base stats like 50 don't get forced back to 100!
-            if (maxMusouEnergy <= 0) maxMusouEnergy = 10f; 
+            if (maxMusouEnergy <= 0) maxMusouEnergy = 10f;
 
             float safeMax = Mathf.Max(maxMusouEnergy, 10f);
             _currentMusouEnergy = Mathf.Clamp(value, 0f, safeMax);
@@ -946,24 +946,29 @@ public class PlayerCombo : MonoBehaviour
                 {
                     hasFlashedMax = true;
 
-                    // 🌟 THE INSTANT INTERCEPT PLUG:
-                    // We lock down control here to stop UpdateMusouUI from fighting the coroutine!
-                    isCurrentlyFlashingBar = true;
-
-                    StopCoroutine("FlashBarRoutineCo");
-                    StartCoroutine("FlashBarRoutineCo");
+                    if (isActiveAndEnabled && gameObject.activeInHierarchy)
+                    {
+                        isCurrentlyFlashingBar = true;
+                        if (flashBarRoutine != null) StopCoroutine(flashBarRoutine);
+                        flashBarRoutine = StartCoroutine(FlashBarRoutineCo());
+                    }
+                    else
+                    {
+                        isCurrentlyFlashingBar = false;
+                    }
                 }
             }
             else
             {
                 hasFlashedMax = false;
+                isCurrentlyFlashingBar = false;
             }
 
-            // Standard sliders updates can still scale the fill area width handle,
-            // but the color channel values are protected by our intercept flag!
             UpdateMusouUI();
         }
     }
+
+
 
     private void UpdateMusouUI()
     {
@@ -1000,11 +1005,8 @@ public class PlayerCombo : MonoBehaviour
             musouFillImage.color = (currentMusouEnergy >= maxMusouEnergy) ? Color.yellow : originalBarColor;
         }
     }
-    public void GainMusouEnergy(float energyAmount)
+      public void GainMusouEnergy(float energyAmount)
     {
-       
-
-
         if (isExecutingMusouSpecial) return;
 
         currentMusouEnergy += energyAmount;
@@ -1012,13 +1014,28 @@ public class PlayerCombo : MonoBehaviour
         if (musouBarSlider != null)
         {
             musouBarSlider.value = currentMusouEnergy;
-            musouBarSlider.Select();
-            if (UnityEngine.EventSystems.EventSystem.current != null)
-            {
-                UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(null);
-            }
         }
     }
+
+    private IEnumerator FlashBarRoutineCo()
+    {
+        if (musouFillImage != null)
+        {
+            for (int i = 0; i < 3; i++)
+            {
+                musouFillImage.color = Color.white;
+                yield return new WaitForSeconds(0.08f);
+                musouFillImage.color = Color.yellow;
+                yield return new WaitForSeconds(0.08f);
+            }
+        }
+
+        // Unlock the flag so UpdateMusouUI() keeps the bar solid yellow while full
+        isCurrentlyFlashingBar = false;
+        UpdateMusouUI();
+    }
+
+
     public void CheckForHit()
     {
         ComboState effectiveState = (currentComboState != ComboState.None) ? currentComboState : activeStrikeSnapshot;
