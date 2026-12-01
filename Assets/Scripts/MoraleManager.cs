@@ -20,11 +20,6 @@ public class MoraleManager : MonoBehaviour
     // Internal target value the UI image smoothly glides toward
     private float targetFillAmount = 0.5f;
 
-    // ========================================================================
-    // 🔥 THE MASTER BATTLEFIELD LIST TRACKER:
-    // Holds an active memory pointer for every single living unit on the map.
-    // Allows massive global stat updates to occur with absolute zero lookup lag!
-    // ========================================================================
     [HideInInspector]
     public List<MusouUnit> activeBattlefieldUnits = new List<MusouUnit>();
 
@@ -44,11 +39,6 @@ public class MoraleManager : MonoBehaviour
             playerMoraleFillImage.fillAmount = targetFillAmount;
         }
 
-        // ========================================================================
-        // 🟩 THE BOOT LEVEL SWEEP (NEW PERFORMANCE GATHER):
-        // Sweeps the map layout on frame one to manually register any characters
-        // that were drag-and-dropped straight into the editor scene hierarchy view!
-        // ========================================================================
         MusouUnit[] prePlacedUnits = FindObjectsByType<MusouUnit>(FindObjectsSortMode.None);
         for (int i = 0; i < prePlacedUnits.Length; i++)
         {
@@ -73,17 +63,6 @@ public class MoraleManager : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Call this dynamically inside Health.Die() or BattleEventManager shifts!
-    /// </summary>
-    /// <summary>
-    /// Adjusts the global team morale scales and triggers an event-driven broadcast pass.
-    /// Safely handles massive simultaneous death events (like fire traps) without thread crashes!
-    /// </summary>
-    /// <summary>
-    /// Adjusts the global team morale scales and triggers an event-driven broadcast pass.
-    /// Safely handles massive simultaneous death events (like fire traps) and prints out active count diagnostics.
-    /// </summary>
     public void ChangeMorale(MusouUnit.Team scoringTeam, float amount)
     {
         if (scoringTeam == MusouUnit.Team.PlayerSide)
@@ -97,44 +76,26 @@ public class MoraleManager : MonoBehaviour
             playerFactionMorale = Mathf.Max(0f, playerFactionMorale - amount);
         }
 
-        // Calculate what percentage of the bar should be filled by the Player Side
         targetFillAmount = playerFactionMorale / 100f;
 
-        if (activeBattlefieldUnits == null) return;
+        // Pull the live unit list from BattlefieldManager so promoted/spawned units are ALWAYS synced!
+        List<MusouUnit> liveUnits = (BattlefieldManager.Instance != null)
+            ? BattlefieldManager.Instance.activeUnits
+            : activeBattlefieldUnits;
 
-        // ========================================================================
-        // 🟩 THE RE-ENGINEERED THREAD GUARD (FIXED MASS DEATHTRAPS):
-        // 1. Instantly prunes out any missing, null, or dead references using an optimized
-        //    Lambda filter BEFORE we broadcast. This prevents any Null Reference Exceptions!
-        // 2. Safely loops through the remaining live array grid to pass the morale values.
-        // ========================================================================
+        if (liveUnits == null) return;
 
-        // Step A: Clean out dead units first so they cannot block or crash our loops
-        activeBattlefieldUnits.RemoveAll(unit => unit == null || unit.gameObject == null);
-
-        int updatedAllies = 0;
-        int updatedEnemies = 0;
-
-        // Step B: Loop forward safely through 100% verified living, active combat units
-        for (int i = 0; i < activeBattlefieldUnits.Count; i++)
+        for (int i = 0; i < liveUnits.Count; i++)
         {
-            MusouUnit currentUnit = activeBattlefieldUnits[i];
-
-            if (currentUnit != null)
+            MusouUnit currentUnit = liveUnits[i];
+            if (currentUnit != null && currentUnit.gameObject != null)
             {
                 currentUnit.SyncIndividualWithGlobalMorale();
-
-                // Live internal tracking counts
-                if (currentUnit.unitTeam == MusouUnit.Team.PlayerSide) updatedAllies++;
-                else if (currentUnit.unitTeam == MusouUnit.Team.EnemySide) updatedEnemies++;
             }
         }
-
-
     }
-    /// <summary>
-    /// Calculates an adjusted aggression score factoring in team morale and difficulty ceilings.
-    /// </summary>
+
+
     public float GetAdjustedAggression(MusouUnit.Team unitTeam, float baseAggression)
     {
         float activeBaseAggression = (baseAggression > 0.05f) ? baseAggression : 0.45f;
@@ -172,26 +133,18 @@ public class MoraleManager : MonoBehaviour
 
         float factionMorale = (unitTeam == MusouUnit.Team.PlayerSide) ? playerFactionMorale : enemyFactionMorale;
 
-        // ========================================================================
-        // 🟩 THE IN-SCENE INITIALIZATION GUARD (FIXED):
-        // If a test scene starts up and morale scales are sitting at absolute 0,
-        // force them to default to a neutral 50 baseline so your AI score doesn't tank!
-        // ========================================================================
-        if (factionMorale < 1f) factionMorale = 50f;
-
+        // Allow 0 morale to actually penalize aggression instead of resetting to 50!
         float normalizedMoraleCurve = (factionMorale - 50f) / 50f;
-        float moraleInfluenceValue = normalizedMoraleCurve * 0.15f;
+        float moraleInfluenceValue = normalizedMoraleCurve * 0.25f;
+
+        // Lower minimum cap when morale is broken (< 25) so demoralized squads hesitate
+        float effectiveMinCap = (factionMorale < 25f) ? 0.10f : minAggressionCap;
 
         float finalCalculatedScore = (activeBaseAggression * difficultyMultiplier) + moraleInfluenceValue;
-        return Mathf.Clamp(finalCalculatedScore, minAggressionCap, maxAggressionCap);
+        return Mathf.Clamp(finalCalculatedScore, effectiveMinCap, maxAggressionCap);
+
     }
 
-    // ========================================================================
-    // 🟩 SCRIPTED MORALE CRISIS ENGINE (FIXED YI LING FIRE ATTACK PLUMMET):
-    // Completely bypasses your standard casualty reward and team sorting logic!
-    // Call this explicitly from your map event managers to forcefully drop a faction's
-    // morale slider down to a crisis state with 100% mechanical consistency.
-    // ========================================================================
     public void ApplyScriptedMoraleCrisis(MusouUnit.Team targetedTeam, float moraleLossAmount)
     {
         // If no custom loss parameter was explicitly passed, pull directly from your Inspector slider!
@@ -215,8 +168,8 @@ public class MoraleManager : MonoBehaviour
                     MusouUnit soldier = targetFactionList[u];
                     if (soldier != null)
                     {
-                        // Drop their individual combat stats directly to simulate raw panic!
-                        soldier.stats.morale = (int)Mathf.Clamp(soldier.stats.morale - absoluteLossValue, 10f, 100f);
+                        soldier.stats.morale = (int)Mathf.Clamp(soldier.stats.morale - absoluteLossValue, 0f, 100f);
+
                     }
                 }
             }
@@ -224,8 +177,6 @@ public class MoraleManager : MonoBehaviour
 
         if (targetedTeam == MusouUnit.Team.PlayerSide)
         {
-            // Symmetrically boost the Enemy side by your positive loss value amount.
-            // This naturally forces the allied bar to plunge on your UI slider cleanly!
             ChangeMorale(MusouUnit.Team.EnemySide, absoluteLossValue);
         }
         else if (targetedTeam == MusouUnit.Team.EnemySide)

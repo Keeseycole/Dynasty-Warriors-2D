@@ -24,4 +24,4 @@ MonoBehaviour:
     characterPortrait: {fileID: -882913721, guid: 7f7d7276e52e65f4690fdced0bacae71, type: 3}
     alignment: 0
     voiceSFXName: 
-    customDuration: 7
+    customDuration: 4

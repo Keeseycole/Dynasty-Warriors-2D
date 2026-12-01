@@ -235,20 +235,11 @@ public class MusouUnit : sleepEnemy
 
         if (isBusy || currentState == EnemyState.Stagger || animator.GetBool("isHit")) return;
 
-        // ========================================================================
-        // 🟩 THE MACRO MISSION INJECTOR (FIXED PLACEMENT):
-        // We process your squad leader follows and macro point calculations BEFORE 
-        // the follower protection layer checks for early returns! This ensures 
-        // your path variable chains update perfectly on schedule.
-        // ========================================================================
         if (currentTarget == null && currentMission == AIMission.FollowLeader)
         {
             ExecuteMacroMission();
         }
 
-        // ========================================================================
-        // 🟩 THE PATH OVERRIDE PROTECTION LAYER:
-        // ========================================================================
         var pathFollower = GetComponent<GenericTransformFollower>() ?? GetComponentInParent<GenericTransformFollower>();
         if (pathFollower != null && pathFollower.enabled && pathFollower.isMoving)
         {

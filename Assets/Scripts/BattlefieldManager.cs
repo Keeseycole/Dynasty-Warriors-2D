@@ -10,10 +10,22 @@ public class BattlefieldManager : MonoBehaviour
     public List<MusouUnit> enemySideUnits = new List<MusouUnit>();
 
     [Header("Off-Screen Simulation Settings")]
-    public float simulationTickRate = 1.5f;
-    public float offScreenDistanceThreshold = 25f;
+    public float simulationTickRate = 1.0f;
+    public float offScreenDistanceThreshold = 20f;
+    [Range(1, 20)] public int maxHitsPerSidePerTick = 6;
+
+
+    [Header("⚖️ Off-Screen Casualty Tuning")]
+    [Tooltip("Multiplies off-screen damage dealt BY enemies TO allies (e.g., 1.8 = allies take 80% more damage).")]
+    [Range(0.5f, 10.0f)] public float enemyOffScreenDamageMultiplier = 1.8f;
+
+    [Tooltip("Multiplies off-screen damage dealt BY allies TO enemies (e.g., 0.8 = enemies survive slightly longer).")]
+    [Range(0.5f, 10.0f)] public float allyOffScreenDamageMultiplier = 0.85f;
+
 
     private Transform playerTransform;
+
+    public float offScreenScale = 0.25f;
 
     private void Awake()
     {
@@ -26,9 +38,9 @@ public class BattlefieldManager : MonoBehaviour
         GameObject playerObj = GameObject.FindGameObjectWithTag("Player");
         if (playerObj != null) playerTransform = playerObj.transform;
 
+        DebugCheckStageCommanders();
         StartCoroutine(BackgroundCombatSimulationRoutine());
     }
-
     public List<MusouUnit> activeUnits
     {
         get
@@ -41,11 +53,23 @@ public class BattlefieldManager : MonoBehaviour
 
     public void RegisterUnit(MusouUnit unit)
     {
+        if (unit == null) return;
+
+        // Prevent dying or pooled units with 0 HP from re-registering!
+        Health h = unit.GetComponent<Health>() ?? unit.GetComponentInChildren<Health>();
+        if (h != null && h.currentHealth <= 0) return;
+
         if (unit.unitTeam == MusouUnit.Team.PlayerSide && !playerSideUnits.Contains(unit))
+        {
             playerSideUnits.Add(unit);
+            Debug.Log($"<color=cyan>[ALLY REGISTERED]:</color> {unit.name} added! Total Allies: {playerSideUnits.Count}\n{System.Environment.StackTrace}");
+        }
         else if (unit.unitTeam == MusouUnit.Team.EnemySide && !enemySideUnits.Contains(unit))
+        {
             enemySideUnits.Add(unit);
+        }
     }
+
 
     public void UnregisterUnit(MusouUnit unit)
     {
@@ -84,8 +108,15 @@ public class BattlefieldManager : MonoBehaviour
         return closestTarget;
     }
 
+    private float momentumShiftTimer = 0f;
+    private float currentMomentumBias = 0f; // Negative = Enemy push, Positive = Ally push
+
     private IEnumerator BackgroundCombatSimulationRoutine()
     {
+        float offScreenSqrThreshold = offScreenDistanceThreshold * offScreenDistanceThreshold;
+        float skirmishRadius = 6.0f;
+        float skirmishSqrRadius = skirmishRadius * skirmishRadius;
+
         while (true)
         {
             yield return new WaitForSeconds(simulationTickRate);
@@ -100,59 +131,114 @@ public class BattlefieldManager : MonoBehaviour
                 continue;
             }
 
+            momentumShiftTimer += simulationTickRate;
+            currentMomentumBias = Mathf.Sin(momentumShiftTimer * 0.45f) * 0.15f;
+
+            Vector2 playerPos = playerTransform.position;
+
+            int enemyHitsLanded = 0;
+            int allyHitsLanded = 0;
+
+            // Front-line engagement cap: max 2 attackers can reach a single defender per tick
+            Dictionary<MusouUnit, int> attackersPerDefender = new Dictionary<MusouUnit, int>();
+            int maxAttackersPerDefender = 2;
+
             // ========================================================================
             // 🟩 LOOP PASS A: ENEMY ATTACK SQUAD TRACE
-            // Loops through all active enemies. If they have a valid, living target,
-            // they deal damage down to your allied soldiers cleanly!
             // ========================================================================
-            for (int i = 0; i < enemySideUnits.Count; i++)
+            int enemyCount = enemySideUnits.Count;
+            if (enemyCount > 0)
             {
-                MusouUnit enemyUnit = enemySideUnits[i];
-                if (enemyUnit == null || enemyUnit.currentTarget == null) continue;
-
-                Health targetHealth = enemyUnit.currentTarget.GetComponent<Health>() ?? enemyUnit.currentTarget.GetComponentInChildren<Health>();
-                if (targetHealth == null || targetHealth.currentHealth <= 0)
+                int startOffset = Random.Range(0, enemyCount);
+                for (int i = 0; i < enemyCount; i++)
                 {
-                    enemyUnit.currentTarget = null;
-                    continue;
+                    if (enemyHitsLanded >= maxHitsPerSidePerTick) break;
+
+                    MusouUnit enemyUnit = enemySideUnits[(i + startOffset) % enemyCount];
+                    if (enemyUnit == null) continue;
+
+                    Vector2 enemyPos = enemyUnit.transform.position;
+                    if ((enemyPos - playerPos).sqrMagnitude < offScreenSqrThreshold) continue;
+
+                    MusouUnit nearbyAlly = FindRandomNearbyOpponent(enemyPos, playerSideUnits, skirmishSqrRadius);
+                    if (nearbyAlly == null) continue;
+
+                    attackersPerDefender.TryGetValue(nearbyAlly, out int engagedCount);
+                    if (engagedCount >= maxAttackersPerDefender) continue;
+                    attackersPerDefender[nearbyAlly] = engagedCount + 1;
+
+                    float moraleBonus = ((enemyUnit.stats.morale - 50f) / 100f) * 0.15f;
+                    float enemyHitChance = Mathf.Clamp(0.22f + moraleBonus - currentMomentumBias, 0.08f, 0.45f);
+                    if (Random.value > enemyHitChance) continue;
+
+                    ExecuteSimulatedAttack(enemyUnit, nearbyAlly);
+                    enemyHitsLanded++;
                 }
-
-                MusouUnit alliedTarget = enemyUnit.currentTarget.GetComponent<MusouUnit>() ?? enemyUnit.currentTarget.GetComponentInParent<MusouUnit>();
-                if (alliedTarget == null || alliedTarget.unitTeam != MusouUnit.Team.PlayerSide) continue;
-
-                if (Random.value > 0.20f) continue;
-
-                // Enemy physically strikes the Ally!
-                ExecuteSimulatedAttack(enemyUnit, alliedTarget);
             }
 
             // ========================================================================
-            // 🟩 LOOP PASS B: ALLY ATTACK SQUAD TRACE (FIXED IMMUNE ALLIES)
-            // Loops independently through all player-side soldiers. If they carry an active, 
-            // living enemy target, they deal damage back to the enemy units symmetrically!
+            // 🟩 LOOP PASS B: ALLY ATTACK SQUAD TRACE
             // ========================================================================
-            for (int j = 0; j < playerSideUnits.Count; j++)
+            int allyCount = playerSideUnits.Count;
+            if (allyCount > 0)
             {
-                MusouUnit alliedUnit = playerSideUnits[j];
-                if (alliedUnit == null || alliedUnit.currentTarget == null) continue;
-
-                Health targetHealth = alliedUnit.currentTarget.GetComponent<Health>() ?? alliedUnit.currentTarget.GetComponentInChildren<Health>();
-                if (targetHealth == null || targetHealth.currentHealth <= 0)
+                int startOffset = Random.Range(0, allyCount);
+                for (int j = 0; j < allyCount; j++)
                 {
-                    alliedUnit.currentTarget = null;
-                    continue;
+                    if (allyHitsLanded >= maxHitsPerSidePerTick) break;
+
+                    MusouUnit alliedUnit = playerSideUnits[(j + startOffset) % allyCount];
+                    if (alliedUnit == null) continue;
+
+                    Vector2 allyPos = alliedUnit.transform.position;
+                    if ((allyPos - playerPos).sqrMagnitude < offScreenSqrThreshold) continue;
+
+                    MusouUnit nearbyEnemy = FindRandomNearbyOpponent(allyPos, enemySideUnits, skirmishSqrRadius);
+                    if (nearbyEnemy == null) continue;
+
+                    attackersPerDefender.TryGetValue(nearbyEnemy, out int engagedCount);
+                    if (engagedCount >= maxAttackersPerDefender) continue;
+                    attackersPerDefender[nearbyEnemy] = engagedCount + 1;
+
+                    float moraleBonus = ((alliedUnit.stats.morale - 50f) / 100f) * 0.15f;
+                    float allyHitChance = Mathf.Clamp(0.22f + moraleBonus + currentMomentumBias, 0.08f, 0.45f);
+                    if (Random.value > allyHitChance) continue;
+
+                    ExecuteSimulatedAttack(alliedUnit, nearbyEnemy);
+                    allyHitsLanded++;
                 }
-
-                MusouUnit enemyTarget = alliedUnit.currentTarget.GetComponent<MusouUnit>() ?? alliedUnit.currentTarget.GetComponentInParent<MusouUnit>();
-                if (enemyTarget == null || enemyTarget.unitTeam != MusouUnit.Team.EnemySide) continue;
-
-                if (Random.value > 0.20f) continue;
-
-                // Ally physically strikes the Enemy!
-                ExecuteSimulatedAttack(alliedUnit, enemyTarget);
             }
         }
     }
+
+
+
+    private MusouUnit FindRandomNearbyOpponent(Vector2 attackerPos, List<MusouUnit> opposingList, float maxSqrRadius)
+    {
+        MusouUnit chosenTarget = null;
+        int candidatesFound = 0;
+
+        for (int i = 0; i < opposingList.Count; i++)
+        {
+            MusouUnit candidate = opposingList[i];
+            if (candidate == null) continue;
+
+            if (((Vector2)candidate.transform.position - attackerPos).sqrMagnitude <= maxSqrRadius)
+            {
+                candidatesFound++;
+                // Reservoir sampling: picks a random enemy within melee clash range so damage spreads naturally across the front line!
+                if (Random.Range(0, candidatesFound) == 0)
+                {
+                    chosenTarget = candidate;
+                }
+            }
+        }
+
+        return chosenTarget;
+    }
+
+
+
     private void ExecuteSimulatedAttack(MusouUnit attacker, MusouUnit defender)
     {
         if (attacker == null || defender == null) return;
@@ -160,6 +246,12 @@ public class BattlefieldManager : MonoBehaviour
         Health defenderHealth = defender.GetComponent<Health>() ?? defender.GetComponentInChildren<Health>();
         if (defenderHealth == null || defenderHealth.currentHealth <= 0) return;
 
+        // Trigger minimap combat pulse for both attacker and defender
+        Health attackerHealth = attacker.GetComponent<Health>() ?? attacker.GetComponentInChildren<Health>();
+        if (attackerHealth != null) attackerHealth.ForceMinimapFlash();
+        defenderHealth.ForceMinimapFlash();
+
+        // 1. Base Attack, Defense, and Morale Mitigation
         float rawAttack = attacker.stats.attackPower > 0 ? attacker.stats.attackPower : 5f;
         float baseDefense = defender.stats.defensePower;
 
@@ -173,38 +265,39 @@ public class BattlefieldManager : MonoBehaviour
         float absoluteMinimumPenetrationFloor = calculatedAttack * 0.25f;
         float rawCalculatedDamage = Mathf.Max(baseCombatMitigation, absoluteMinimumPenetrationFloor);
 
-        // ========================================================================
-        // 🟩 ANTI-SWARM FORCE DAMPENER (FIXED ENEMIES LACKING DAMAGE IN CROWDS):
-        // Automatically counts how many active rivals are currently targeting this defender!
-        // If 5 enemies are jumping 1 ally, we divide the incoming damage by a crowd factor.
-        // This stops swarms from instantly deleting targets, giving both sides plenty of 
-        // heartbeat ticks to trade hits and lose health steadily together!
-        // ========================================================================
-        int activeAttackerCount = 1;
-        List<MusouUnit> attackerFactionList = (attacker.unitTeam == MusouUnit.Team.EnemySide) ? enemySideUnits : playerSideUnits;
+        // 2. Apply Casualty Sliders, Random Strike Variance (±35%), and Officer Bonus
+        float factionDamageScale = (attacker.unitTeam == MusouUnit.Team.EnemySide)
+            ? enemyOffScreenDamageMultiplier
+            : allyOffScreenDamageMultiplier;
 
-        for (int i = 0; i < attackerFactionList.Count; i++)
+        float randomStrikeVariance = Random.Range(0.65f, 1.35f);
+        float officerBonus = attacker.isOfficer ? 1.5f : 1.0f;
+        float offScreenScale = 0.22f;
+
+        float scaledDamage = rawCalculatedDamage * offScreenScale * factionDamageScale * randomStrikeVariance * officerBonus;
+
+        // Probabilistic rounding for smooth sub-integer damage handling
+        int finalStepDamage = Mathf.FloorToInt(scaledDamage);
+        float remainder = scaledDamage - finalStepDamage;
+        if (Random.value < remainder)
         {
-            if (attackerFactionList[i] != null && attackerFactionList[i] != attacker)
+            finalStepDamage += 1;
+        }
+
+        if (finalStepDamage <= 0) return;
+
+        // 3. Officer "Last Stand" Rescue Buffer:
+        // Slows damage to 2 HP max per hit when an allied officer drops below 25% HP so you have time to rescue them
+        if (defender.isOfficer && defender.unitTeam == MusouUnit.Team.PlayerSide)
+        {
+            float healthPct = (float)defenderHealth.currentHealth / Mathf.Max(1, defenderHealth.maxHealth);
+            if (healthPct <= 0.25f)
             {
-                // If another teammate is also locked onto our current defender, increment the crowd scale
-                if (attackerFactionList[i].currentTarget == defender.transform)
-                {
-                    activeAttackerCount++;
-                }
+                finalStepDamage = Mathf.Min(finalStepDamage, 2);
             }
         }
 
-        // Apply a gentle division scale based on crowd density to preserve unit longevity
-        float crowdDampeningFactor = 1.0f / (1.0f + (activeAttackerCount * 0.4f));
-
-        float offScreenScale = 0.05f;
-        float scaledDamage = rawCalculatedDamage * offScreenScale * crowdDampeningFactor;
-
-        int finalStepDamage = Mathf.RoundToInt(scaledDamage);
-
-        if (finalStepDamage < 1) finalStepDamage = 1;
-
+        // 4. Apply Damage & Update Health Bar
         defenderHealth.currentHealth -= finalStepDamage;
 
         if (defenderHealth.healthBar != null)
@@ -212,21 +305,51 @@ public class BattlefieldManager : MonoBehaviour
             defenderHealth.healthBar.UpdateBar(defenderHealth.currentHealth, defenderHealth.maxHealth);
         }
 
+        // 5. Handle Death, Immediate Unregistration, and Morale Shift
         if (defenderHealth.currentHealth <= 0)
         {
             defenderHealth.currentHealth = 0;
+            UnregisterUnit(defender);
 
-            if (MoraleManager.Instance != null || MoraleManager.Instance != null)
+            if (MoraleManager.Instance != null)
             {
-                float offScreenPointsGranted = defender.isOfficer ? 8f : 0.25f;
-                MusouUnit.Team victoriousFactionTeam = (defender.unitTeam == MusouUnit.Team.EnemySide) ?
-                                                       MusouUnit.Team.PlayerSide : MusouUnit.Team.EnemySide;
+                float offScreenPointsGranted = defender.isOfficer ? 8f : 0.10f;
+                MusouUnit.Team victoriousFactionTeam = (defender.unitTeam == MusouUnit.Team.EnemySide)
+                    ? MusouUnit.Team.PlayerSide
+                    : MusouUnit.Team.EnemySide;
 
-                if (MoraleManager.Instance != null) MoraleManager.Instance.ChangeMorale(victoriousFactionTeam, offScreenPointsGranted);
-                else if (MoraleManager.Instance != null) MoraleManager.Instance.ChangeMorale(victoriousFactionTeam, offScreenPointsGranted);
+                MoraleManager.Instance.ChangeMorale(victoriousFactionTeam, offScreenPointsGranted);
             }
 
             defenderHealth.Die();
         }
     }
+
+   
+
+    [ContextMenu("Debug: Show Stage Commanders")]
+    public void DebugCheckStageCommanders()
+    {
+        MusouUnit[] allUnits = FindObjectsByType<MusouUnit>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        int foundCount = 0;
+
+        for (int i = 0; i < allUnits.Length; i++)
+        {
+            MusouUnit unit = allUnits[i];
+            if (unit != null && unit.isStageCommander)
+            {
+                foundCount++;
+                string activeStatus = unit.gameObject.activeInHierarchy ? "ACTIVE" : "DISABLED";
+                Debug.Log($"<color=cyan>[STAGE COMMANDER #{foundCount}]:</color> <b>{unit.gameObject.name}</b> | Team: {unit.unitTeam} | Status: {activeStatus} | Position: {unit.transform.position}", unit.gameObject);
+            }
+        }
+
+        if (foundCount == 0)
+        {
+            Debug.LogWarning("<color=yellow>[STAGE COMMANDERS]:</color> None found! No unit in this scene has 'isStageCommander' checked.");
+        }
+    }
+
+
+
 }

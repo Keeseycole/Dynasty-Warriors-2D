@@ -9,6 +9,8 @@ public class SquadLeader : MusouUnit
     [Tooltip("Manually drag and drop your grunts or squad leaders into this list array!")]
     public List<MusouUnit> squadMembers = new List<MusouUnit>();
 
+    [HideInInspector] public bool isPromotedLeader = false;
+
     [Tooltip("The spacing grid gap between grunts in rows")]
     public float spacing = 1.2f;
 
@@ -34,14 +36,11 @@ public class SquadLeader : MusouUnit
 
     public override void Start()
     {
+        if (isPromotedLeader) return;
+
         base.Start();
         engageDistanceSqr = engageDistance * engageDistance;
 
-        // ========================================================================
-        // 🔥 THE COMBAT ACTUATION RESURRECTION:
-        // Do NOT cancel the baseline target acquisition routine! Leaders must actively 
-        // run target scanning cycles so they can populate currentTarget and fight.
-        // ========================================================================
         InvokeRepeating("FindNearestTarget", 0.25f, 0.5f);
     }
 

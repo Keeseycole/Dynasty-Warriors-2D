@@ -353,157 +353,176 @@ public class Health : MonoBehaviour
 
         }
     }
-    public void Die()
-    {
-       
-        if (unitAI != null && (gameObject.name.Contains("Leader") || unitAI.isOfficer))
+    private bool hasDied = false;
+
+public void Die()
+{
+    // 1. DOUBLE-DEATH GUARD: Prevents Die() and Endless Promotion from firing twice on the same frame
+    if (hasDied) return;
+    hasDied = true;
+
+        OfficerDefeatGateOpener gateOpener = GetComponent<OfficerDefeatGateOpener>() ?? GetComponentInChildren<OfficerDefeatGateOpener>();
+        if (gateOpener != null)
         {
-            if (BattlefieldManager.Instance != null)
+            gateOpener.TriggerGateOnDefeat();
+        }
+
+        OfficerDefeatTriggerSpawner zoneSpawner = GetComponent<OfficerDefeatTriggerSpawner>() ?? GetComponentInChildren<OfficerDefeatTriggerSpawner>();
+        if (zoneSpawner != null)
+        {
+            zoneSpawner.TriggerOnOfficerDefeat();
+        }
+
+        if (unitAI != null)
+    {
+        unitAI.currentState = EnemyState.Death;
+
+        // 2. IMMEDIATE UNREGISTER: Remove this dying unit from BattlefieldManager lists right away
+        if (BattlefieldManager.Instance != null)
+        {
+            BattlefieldManager.Instance.UnregisterUnit(unitAI);
+        }
+    }
+
+    // 3. ENDLESS PROMOTION HANDLER (Promotes an existing surviving grunt in-place without spawning extras)
+    if (unitAI != null && (gameObject.name.Contains("Leader") || unitAI.isOfficer))
+    {
+        if (BattlefieldManager.Instance != null)
+        {
+            var myFactionList = (unitAI.unitTeam == MusouUnit.Team.EnemySide) ?
+                                 BattlefieldManager.Instance.enemySideUnits :
+                                 BattlefieldManager.Instance.playerSideUnits;
+
+            MusouUnit nextInCommand = null;
+
+            // Find the first available living follower who points to this dying leader
+            for (int m = 0; m < myFactionList.Count; m++)
             {
-                var myFactionList = (unitAI.unitTeam == MusouUnit.Team.EnemySide) ?
-                                     BattlefieldManager.Instance.enemySideUnits :
-                                     BattlefieldManager.Instance.playerSideUnits;
+                MusouUnit candidate = myFactionList[m];
 
-                MusouUnit nextInCommand = null;
-
-                // Find the first available living follower who points to this dying leader
-                for (int m = 0; m < myFactionList.Count; m++)
+                if (candidate != null && candidate != unitAI && candidate.currentState != EnemyState.Death)
                 {
-                    MusouUnit candidate = myFactionList[m];
-
-                    if (candidate != null && candidate != unitAI && candidate.currentState != EnemyState.Death)
+                    if (candidate.myLeader != null && candidate.myLeader.gameObject == gameObject)
                     {
-                        // Check if this grunt belongs to the dying commander's team context
-                        if (candidate.myLeader != null && candidate.myLeader.gameObject == gameObject)
-                        {
-                            nextInCommand = candidate;
-                            break; // Successor found! Exit early to process inheritance channels
-                        }
-                    }
-                }
-
-                if (nextInCommand != null)
-                {
-                    // Active-Component Tracker Extraction for Dual-Paths
-                    GenericTransformFollower oldFollower = null;
-                    GenericTransformFollower[] allOldFollowers = GetComponents<GenericTransformFollower>();
-
-                    if (allOldFollowers != null && allOldFollowers.Length > 0)
-                    {
-                        for (int o = 0; o < allOldFollowers.Length; o++)
-                        {
-                            if (allOldFollowers[o] != null && allOldFollowers[o].enabled)
-                            {
-                                oldFollower = allOldFollowers[o];
-                                break;
-                            }
-                        }
-                    }
-
-                    if (oldFollower == null)
-                    {
-                        oldFollower = GetComponent<GenericTransformFollower>()
-                                   ?? GetComponentInChildren<GenericTransformFollower>()
-                                   ?? GetComponentInParent<GenericTransformFollower>();
-                    }
-
-                    // Attach or find the single exclusive SquadLeader component script on the successor
-                    SquadLeader promotedLeaderScript = nextInCommand.GetComponent<SquadLeader>();
-                    if (promotedLeaderScript == null)
-                    {
-                        promotedLeaderScript = nextInCommand.gameObject.AddComponent<SquadLeader>();
-                    }
-
-                    // Force the new commander command script completely awake right now!
-                    promotedLeaderScript.enabled = true;
-
-                    // Ensure their SquadLeader component initializes its member tracking list array
-                    // (Change "squadMembers" below to match the exact List variable string in your SquadLeader.cs file!)
-                    if (promotedLeaderScript.squadMembers == null)
-                    {
-                        promotedLeaderScript.squadMembers = new System.Collections.Generic.List<MusouUnit>();
-                    }
-                    else
-                    {
-                        promotedLeaderScript.squadMembers.Clear(); // Flush old junk values
-                    }
-
-                    if (oldFollower != null)
-                    {
-                        // Synchronize structural path parameters straight into the SquadLeader script data fields
-                        promotedLeaderScript.pathWaypoints = oldFollower.pathPoints;
-
-                        // Fetch EVERY duplicate path follower script running on the grunt prefab to populate them completely!
-                        GenericTransformFollower[] allNewFollowers = nextInCommand.gameObject.GetComponents<GenericTransformFollower>();
-
-                        if (allNewFollowers == null || allNewFollowers.Length == 0)
-                        {
-                            allNewFollowers = new GenericTransformFollower[] { nextInCommand.gameObject.AddComponent<GenericTransformFollower>() };
-                        }
-
-                        for (int f = 0; f < allNewFollowers.Length; f++)
-                        {
-                            GenericTransformFollower currentFollowerScript = allNewFollowers[f];
-                            if (currentFollowerScript == null) continue;
-
-                            currentFollowerScript.pathPoints = oldFollower.pathPoints;
-                            currentFollowerScript.currentPointIndex = oldFollower.currentPointIndex;
-                            currentFollowerScript.movementSpeed = oldFollower.movementSpeed;
-                            currentFollowerScript.arrivalThreshold = oldFollower.arrivalThreshold;
-                            currentFollowerScript.pathPriority = oldFollower.pathPriority;
-                            currentFollowerScript.isMoving = oldFollower.isMoving;
-                            currentFollowerScript.rb = nextInCommand.gameObject.GetComponent<Rigidbody2D>();
-                            currentFollowerScript.enabled = true;
-                        }
-
-                        // Re-brand their identity name string cleanly so they are recognized as a valid leader if *they* fall later!
-                        string originalGruntName = nextInCommand.gameObject.name;
-                        nextInCommand.gameObject.name = originalGruntName + "_Promoted_Leader";
-
-                        nextInCommand.myLeader = null; // Becomes their own independent master leader root node!
-
-                        // Physical Mass/Weight Inheritance
-                        Rigidbody2D oldLeaderRb = GetComponent<Rigidbody2D>();
-                        Rigidbody2D nextRb = nextInCommand.gameObject.GetComponent<Rigidbody2D>();
-
-                        if (oldLeaderRb != null && nextRb != null)
-                        {
-                            nextRb.mass = oldLeaderRb.mass;
-                        }
-
-                        if (nextRb != null) nextRb.simulated = true;
-
-                        
-                        for (int m = 0; m < myFactionList.Count; m++)
-                        {
-                            MusouUnit sibling = myFactionList[m];
-
-                            // Check if this sibling was a teammate under the old dying manager script component
-                            if (sibling != null && sibling != nextInCommand && sibling.currentState != EnemyState.Death)
-                            {
-                                if (sibling.myLeader != null && sibling.myLeader.gameObject == gameObject)
-                                {
-                                    // 1. Re-anchor their internal target leader node pointer
-                                    sibling.myLeader = promotedLeaderScript;
-
-                                    // 2. Register them into the new commander's live squad member collection tracker list
-                                    promotedLeaderScript.squadMembers.Add(sibling);
-                                }
-                            }
-                        }
-
-                        UnitCuller nextCuller = nextInCommand.GetComponent<UnitCuller>();
-                        if (nextCuller != null) nextCuller.enabled = true;
-
-                        Debug.Log($"[ENDLESS PROMOTION LINKED]: '{nextInCommand.gameObject.name}' has successfully taken command of ({promotedLeaderScript.squadMembers.Count}) surviving squad members!");
+                        nextInCommand = candidate;
+                        break;
                     }
                 }
             }
-        }
 
-        // ========================================================================
-        // 🟩 GLOBAL LIST PURGE (WIPES OUT OFF-SCREEN GHOSTS)
-        // ========================================================================
+            if (nextInCommand != null)
+            {
+                GenericTransformFollower oldFollower = null;
+                GenericTransformFollower[] allOldFollowers = GetComponents<GenericTransformFollower>();
+
+                if (allOldFollowers != null && allOldFollowers.Length > 0)
+                {
+                    for (int o = 0; o < allOldFollowers.Length; o++)
+                    {
+                        if (allOldFollowers[o] != null && allOldFollowers[o].enabled)
+                        {
+                            oldFollower = allOldFollowers[o];
+                            break;
+                        }
+                    }
+                }
+
+                if (oldFollower == null)
+                {
+                    oldFollower = GetComponent<GenericTransformFollower>()
+                               ?? GetComponentInChildren<GenericTransformFollower>()
+                               ?? GetComponentInParent<GenericTransformFollower>();
+                }
+
+                // Attach or find the single exclusive SquadLeader component on the successor
+                SquadLeader promotedLeaderScript = nextInCommand.GetComponent<SquadLeader>();
+                if (promotedLeaderScript == null)
+                {
+                    promotedLeaderScript = nextInCommand.gameObject.AddComponent<SquadLeader>();
+                }
+
+                // Mark as promoted BEFORE SquadLeader.Start() runs so it doesn't spawn a brand-new squad!
+                promotedLeaderScript.isPromotedLeader = true;
+                promotedLeaderScript.enabled = true;
+
+                if (promotedLeaderScript.squadMembers == null)
+                {
+                    promotedLeaderScript.squadMembers = new System.Collections.Generic.List<MusouUnit>();
+                }
+                else
+                {
+                    promotedLeaderScript.squadMembers.Clear();
+                }
+
+                if (oldFollower != null)
+                {
+                    promotedLeaderScript.pathWaypoints = oldFollower.pathPoints;
+
+                    GenericTransformFollower[] allNewFollowers = nextInCommand.gameObject.GetComponents<GenericTransformFollower>();
+
+                    if (allNewFollowers == null || allNewFollowers.Length == 0)
+                    {
+                        allNewFollowers = new GenericTransformFollower[] { nextInCommand.gameObject.AddComponent<GenericTransformFollower>() };
+                    }
+
+                    for (int f = 0; f < allNewFollowers.Length; f++)
+                    {
+                        GenericTransformFollower currentFollowerScript = allNewFollowers[f];
+                        if (currentFollowerScript == null) continue;
+
+                        currentFollowerScript.pathPoints = oldFollower.pathPoints;
+                        currentFollowerScript.currentPointIndex = oldFollower.currentPointIndex;
+                        currentFollowerScript.movementSpeed = oldFollower.movementSpeed;
+                        currentFollowerScript.arrivalThreshold = oldFollower.arrivalThreshold;
+                        currentFollowerScript.pathPriority = oldFollower.pathPriority;
+                        currentFollowerScript.isMoving = oldFollower.isMoving;
+                        currentFollowerScript.rb = nextInCommand.gameObject.GetComponent<Rigidbody2D>();
+                        currentFollowerScript.enabled = true;
+                    }
+
+                    string originalGruntName = nextInCommand.gameObject.name;
+                    nextInCommand.gameObject.name = originalGruntName + "_Promoted_Leader";
+                    nextInCommand.myLeader = null;
+
+                    // Sync the promoted leader's morale with the current global faction morale
+                    nextInCommand.SyncIndividualWithGlobalMorale();
+
+                    Rigidbody2D oldLeaderRb = GetComponent<Rigidbody2D>();
+                    Rigidbody2D nextRb = nextInCommand.gameObject.GetComponent<Rigidbody2D>();
+
+                    if (oldLeaderRb != null && nextRb != null)
+                    {
+                        nextRb.mass = oldLeaderRb.mass;
+                    }
+
+                    if (nextRb != null) nextRb.simulated = true;
+
+                    for (int m = 0; m < myFactionList.Count; m++)
+                    {
+                        MusouUnit sibling = myFactionList[m];
+
+                        if (sibling != null && sibling != nextInCommand && sibling.currentState != EnemyState.Death)
+                        {
+                            if (sibling.myLeader != null && sibling.myLeader.gameObject == gameObject)
+                            {
+                                sibling.myLeader = promotedLeaderScript;
+                                promotedLeaderScript.squadMembers.Add(sibling);
+                            }
+                        }
+                    }
+
+                    UnitCuller nextCuller = nextInCommand.GetComponent<UnitCuller>();
+                    if (nextCuller != null) nextCuller.enabled = true;
+
+                    Debug.Log($"[ENDLESS PROMOTION LINKED]: '{nextInCommand.gameObject.name}' has successfully taken command of ({promotedLeaderScript.squadMembers.Count}) surviving squad members!");
+                }
+            }
+        }
+    }
+
+    // [Keep the rest of your existing Die() death animation / drop / Destroy() code right below here]
+
+    
         if (BattlefieldManager.Instance != null && unitAI != null)
         {
             if (BattlefieldManager.Instance.playerSideUnits.Contains(unitAI))
@@ -629,11 +648,17 @@ public class Health : MonoBehaviour
         }
     }
 
+    private Color cachedBaseMinimapColor = Color.clear;
+
     public void ForceMinimapFlash()
     {
-        if (minimapIconRenderer == null) return;
+        if (minimapIconRenderer == null || !isActiveAndEnabled || !gameObject.activeInHierarchy) return;
 
-        // If the coroutine isn't already active, spin up a fresh pulse track!
+        if (cachedBaseMinimapColor == Color.clear)
+        {
+            cachedBaseMinimapColor = minimapIconRenderer.color;
+        }
+
         if (minimapFlashCoroutine == null)
         {
             minimapFlashCoroutine = StartCoroutine(MinimapFlashTick());
@@ -642,37 +667,51 @@ public class Health : MonoBehaviour
 
     private IEnumerator MinimapFlashTick()
     {
-        if (minimapIconRenderer == null) yield break;
 
-        Color teamColor = minimapIconRenderer.color;
+
+        if (minimapIconRenderer == null)
+        {
+            minimapFlashCoroutine = null;
+            yield break;
+        }
+
+        Color baseColor = cachedBaseMinimapColor != Color.clear ? cachedBaseMinimapColor : minimapIconRenderer.color;
         float timer = Random.Range(0f, 2f);
         float pulseDuration = 2f;
+        float graceTimer = 1.5f; // Keeps flashing briefly even if target flickers during culling
 
         while (unitAI != null && currentHealth > 0)
         {
-            
-            bool iHaveTarget = unitAI.currentTarget != null;
-            bool leaderHasTarget = unitAI.myLeader != null && unitAI.myLeader.currentTarget != null;
+            bool iHaveTarget = unitAI.currentTarget != null &&
+                ((Vector2)unitAI.currentTarget.position - (Vector2)transform.position).sqrMagnitude <= 36f; // Within 6 units!
+            bool leaderHasTarget = unitAI.myLeader != null && unitAI.myLeader.currentTarget != null &&
+                ((Vector2)unitAI.myLeader.currentTarget.position - (Vector2)unitAI.myLeader.transform.position).sqrMagnitude <= 36f;
 
-            // If the whole squad has completely dropped out of combat, break the loop cleanly!
-            if (!iHaveTarget && !leaderHasTarget)
+
+            if (iHaveTarget || leaderHasTarget)
             {
-                break;
+                graceTimer = 1.5f;
+            }
+            else
+            {
+                graceTimer -= Time.deltaTime;
+                if (graceTimer <= 0f) break;
             }
 
             timer += Time.deltaTime;
-            float t = (Mathf.Sin(timer * (Mathf.PI * 2) / pulseDuration) + 1f) / 2f;
-
-            
-            minimapIconRenderer.color = Color.Lerp(teamColor, Color.lightGoldenRodYellow, t);
+            float t = (Mathf.Sin(timer * (Mathf.PI * 2f) / pulseDuration) + 1f) / 2f;
+            minimapIconRenderer.color = Color.Lerp(baseColor, Color.yellow, t);
 
             yield return null;
         }
 
-        // Restore their clean team identity colors when the battle field clears out
-        minimapIconRenderer.color = teamColor;
+        if (minimapIconRenderer != null)
+        {
+            minimapIconRenderer.color = baseColor;
+        }
         minimapFlashCoroutine = null;
     }
+
     public void SetCulling(bool isVisible)
     {
         isSimulating = isVisible;

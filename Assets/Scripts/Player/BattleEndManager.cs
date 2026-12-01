@@ -249,4 +249,17 @@ public class BattleEndManager : MonoBehaviour
             UnityEngine.SceneManagement.SceneManager.LoadScene("CharecterSelect");
         }
     }
+
+    public void TriggerVictoryFromEscape()
+    {
+        if (matchIsOver) return;
+        StartCoroutine(AutomatedVictorySequenceCo());
+    }
+
+    public void TriggerDefeatFromEscape()
+    {
+        if (matchIsOver) return;
+        StartCoroutine(DefeatSequenceCo());
+    }
+
 }
