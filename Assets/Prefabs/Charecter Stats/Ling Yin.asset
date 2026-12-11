@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ed5f74376c0ca940a23a090d03c89e0, type: 3}
+  m_Name: Ling Yin
+  m_EditorClassIdentifier: Assembly-CSharp::CharacterData
+  characterName: Ling Yin
+  characterTitle: 
+  animatorController: {fileID: 9100000, guid: 8deeae15cc7f9024aa308980c2711bcd, type: 2}
+  gridIcon: {fileID: -4808104140126339525, guid: cf83bae9c2c5a4c468fe03aa1c6da01a, type: 3}
+  massivePreview: {fileID: -7525142652223990496, guid: 451e33a2615cd2f4ebb2d6ffe2609dc3, type: 3}
+  baseAttackPower: 100
+  baseDefensePower: 100
+  baseMaxHealth: 100
+  baseMaxMusou: 100
+  uniqueAttackRadius: 1.5
+  moveSpeed: 5
+  permanentHealthBonus: 0
+  permanentAttackBonus: 0
+  permanentDefenseBonus: 0
+  permanentMusouBonus: 0
+  isMusouRangedUnit: 0
+  musouProjectileAssetPrefab: {fileID: 0}
+  musouProjectileCount: 3
+  musouSpreadArcAngle: 30
+  musouSpawnSeparation: 0.25
+  projectileMovementSpeedScalar: 12
+  charge1IsProjectile: 0
+  charge2IsProjectile: 0
+  charge3IsProjectile: 0
+  charge4IsProjectile: 0
+  charge5IsProjectile: 0
+  chargeProjectileAssetPrefab: {fileID: 0}
+  chargeProjectileCount: 3
+  chargeSpreadArcAngle: 25
+  chargeSpawnSeparation: 0.25
+  chargeProjectileSpeed: 12
